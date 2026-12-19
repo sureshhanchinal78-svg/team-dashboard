@@ -2,113 +2,183 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Team Performance Command Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
   :root{
-    --ink:#12181F;
-    --panel:#1B232C;
-    --panel-2:#212B36;
-    --line:#2A3441;
-    --amber:#FF8A3D;
-    --teal:#35D0B0;
-    --violet:#9B8CF2;
-    --rose:#F2618C;
-    --text:#EDEFF2;
-    --muted:#8891A0;
-    --faint:#5C6675;
+    --ink:#12181F; --panel:#1B232C; --panel-2:#212B36; --line:#2A3441;
+    --amber:#FF8A3D; --teal:#35D0B0; --violet:#9B8CF2; --rose:#F2618C; --blue:#5EB6F0;
+    --text:#EDEFF2; --muted:#8891A0; --faint:#5C6675;
   }
   *{box-sizing:border-box;}
-  body{margin:0;background:var(--ink);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
-  .wrap{max-width:1180px;margin:0 auto;padding:20px 20px 60px;}
+  html,body{margin:0;background:var(--ink);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;}
+  .wrap{max-width:1240px;margin:0 auto;padding:18px 18px 64px;}
+  .entry-wrap{max-width:620px;margin:0 auto;}
   .display{font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:.02em;}
   .mono{font-family:'JetBrains Mono',monospace;}
-  .eyebrow{font-family:'Rajdhani',sans-serif;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:600;}
+  .eyebrow{font-family:'Rajdhani',sans-serif;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);font-weight:600;}
 
-  header.top{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:16px;}
-  header.top h1{font-size:26px;margin:2px 0 0;color:var(--text);}
+  /* Header & top view switch */
+  header.top{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:16px;border-bottom:1px solid var(--line);padding-bottom:16px;}
+  header.top h1{font-size:26px;margin:2px 0 0;color:var(--text);line-height:1.15;}
   .lede{color:var(--muted);font-size:13px;margin-top:4px;}
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 
-  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:16px;}
-  .bar .grp{display:flex;align-items:center;gap:8px;}
-  select, .btn, input[type=file]::file-selector-button{
-    background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px;
-    padding:7px 12px;font-family:'Inter',sans-serif;font-size:13px;cursor:pointer;
-  }
+  .mode-switch{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px;}
+  .mode-switch button{background:transparent;border:none;color:var(--muted);padding:7px 15px;border-radius:7px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:14px;letter-spacing:.03em;cursor:pointer;transition:all .15s;}
+  .mode-switch button.active{background:var(--amber);color:#241203;}
+  .mode-switch button:hover:not(.active){color:var(--text);background:var(--panel-2);}
+
+  /* Status & control bars */
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:14px;}
+  .bar.status-bar{justify-content:space-between;margin-bottom:12px;}
+  .status-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted);}
+  .status-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);}
+  .status-pill .sdot{width:7px;height:7px;border-radius:50%;background:var(--faint);}
+  .status-pill.live{border-color:rgba(53,208,176,.45);color:var(--teal);background:rgba(53,208,176,.08);}
+  .status-pill.live .sdot{background:var(--teal);}
+  .status-pill.local{border-color:rgba(94,182,240,.45);color:var(--blue);background:rgba(94,182,240,.08);}
+  .status-pill.local .sdot{background:var(--blue);}
+  .status-pill.demo{border-color:rgba(255,138,61,.45);color:var(--amber);background:rgba(255,138,61,.08);}
+  .status-pill.demo .sdot{background:var(--amber);}
+  .status-pill.err{border-color:rgba(242,97,140,.45);color:var(--rose);background:rgba(242,97,140,.08);}
+  .status-pill.err .sdot{background:var(--rose);}
+
+  .bar .grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  select, .btn{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 12px;font-family:'Inter',sans-serif;font-size:13px;cursor:pointer;transition:border-color .15s,background .15s;}
   select:hover,.btn:hover{border-color:var(--faint);}
-  .btn.primary{background:var(--amber);color:#241203;border-color:var(--amber);font-weight:600;}
-  .btn.primary:hover{filter:brightness(1.08);}
-  .segmented{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+  .btn.primary{background:var(--amber);color:#241203;border-color:var(--amber);font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:.03em;}
+  .btn.primary:hover{filter:brightness(1.06);}
+  .btn.danger{border-color:rgba(242,97,140,.45);color:var(--rose);}
+  .btn.danger:hover{background:rgba(242,97,140,.12);}
+  .btn.sm{padding:4px 9px;font-size:12px;}
+
+  .segmented{display:flex;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap;}
   .segmented button{background:transparent;border:none;color:var(--muted);padding:7px 14px;font-size:13px;cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600;letter-spacing:.03em;}
   .segmented button.active{background:var(--amber);color:#241203;}
-  .navbtn{background:none;border:1px solid var(--line);color:var(--muted);width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:14px;}
-  .navbtn:hover{color:var(--text);border-color:var(--faint);}
-  .rangelabel{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text);min-width:150px;text-align:center;}
-  .filelbl{font-size:12px;color:var(--muted);}
+  .segmented button:hover:not(.active){color:var(--text);}
 
+  .entry-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;}
+  .entry-tabs button{background:var(--panel-2);border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:8px;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:13px;cursor:pointer;}
+  .entry-tabs button.active{background:var(--amber);color:#241203;border-color:var(--amber);}
+  .entry-tabs button:hover:not(.active){color:var(--text);border-color:var(--faint);}
+
+  .navbtn{background:var(--panel-2);border:1px solid var(--line);color:var(--muted);width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center;}
+  .navbtn:hover{color:var(--text);border-color:var(--faint);}
+  .rangelabel{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text);min-width:155px;text-align:center;}
+
+  /* Dashboard tabs */
   .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap;}
-  .tab{padding:9px 16px;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:14px;letter-spacing:.02em;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;}
+  .tab{padding:9px 16px;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:14px;letter-spacing:.02em;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;user-select:none;}
+  .tab:hover{color:var(--text);}
   .tab.active{color:var(--text);border-bottom-color:var(--amber);}
   .tab .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px;}
 
-  .kpirow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:20px;}
+  /* KPI Cards */
+  .kpirow{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:20px;}
   .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden;}
   .kpi .bar-accent{position:absolute;left:0;top:0;bottom:0;width:3px;}
   .kpi .lbl{font-family:'Rajdhani',sans-serif;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;}
-  .kpi .val{font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:600;color:var(--text);margin-top:6px;letter-spacing:.01em;}
-  .kpi .sub{font-size:11px;color:var(--faint);margin-top:4px;}
-
+  .kpi .val{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:600;color:var(--text);margin-top:6px;letter-spacing:.01em;}
+  .kpi .sub{font-size:11px;color:var(--faint);margin-top:4px;line-height:1.4;}
   .kpi.pct{background:transparent;border:1px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 8px;}
   .kpi.pct .lbl{color:var(--faint);}
   .kpi.pct .pctval{font-size:20px;color:var(--teal);margin-top:6px;}
-
   .kpi.funnelcard{grid-column:1/-1;}
   .funnel-row{display:flex;align-items:center;gap:16px;margin-top:12px;flex-wrap:wrap;}
-  .funnel-stage{text-align:center;min-width:64px;}
+  .funnel-stage{text-align:center;min-width:68px;}
   .funnel-stage .fval{font-family:'JetBrains Mono',monospace;font-size:26px;color:var(--text);font-weight:600;}
   .funnel-stage .fname{font-family:'Rajdhani',sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:2px;}
   .funnel-arrow{display:flex;flex-direction:column;align-items:center;color:var(--faint);font-size:16px;}
   .funnel-arrow span{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal);margin-top:2px;}
 
+  /* Grid & Panels */
   .grid2{display:grid;grid-template-columns:1.15fr 0.85fr;gap:16px;margin-bottom:20px;}
-  @media(max-width:820px){.grid2{grid-template-columns:1fr;}}
-  .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;}
-  .panelbox h3{margin:0 0 12px;font-family:'Rajdhani',sans-serif;font-size:15px;letter-spacing:.02em;color:var(--text);}
+  .grid2.equal{grid-template-columns:1fr 1fr;}
+  @media(max-width:860px){.grid2,.grid2.equal{grid-template-columns:1fr;}}
+  .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+  .panelbox h3{margin:0;font-family:'Rajdhani',sans-serif;font-size:15px;letter-spacing:.02em;color:var(--text);}
+  .panelbox .note{font-size:11px;color:var(--faint);margin:-4px 0 12px;line-height:1.4;}
 
+  /* Tables */
   table{width:100%;border-collapse:collapse;font-size:13px;}
-  th{text-align:left;color:var(--faint);font-family:'Rajdhani',sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);}
-  td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,0.03);}
+  th{text-align:left;color:var(--faint);font-family:'Rajdhani',sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,0.035);}
   tr.lvl0>td:first-child{font-weight:600;color:var(--text);}
-  tr.lvl1>td:first-child{padding-left:22px;color:#c6cbd3;}
+  tr.lvl1>td:first-child{padding-left:22px;color:#c6cbd3;font-weight:500;}
   tr.lvl2>td:first-child{padding-left:40px;color:var(--muted);}
-  tr.lvl0{background:rgba(255,255,255,0.02);cursor:pointer;}
-  .tval{font-family:'JetBrains Mono',monospace;text-align:right;}
-  .caret{display:inline-block;width:12px;color:var(--faint);}
+  tr.lvl0{background:rgba(255,255,255,0.025);}
+  tr.clickable{cursor:pointer;}
+  tr.clickable:hover{background:rgba(255,255,255,0.055);}
+  .tval{font-family:'JetBrains Mono',monospace;text-align:right;white-space:nowrap;}
+  .caret{display:inline-block;width:14px;color:var(--faint);font-size:11px;}
+  tr.totalrow td{font-weight:700;color:var(--text);border-top:1px solid var(--line);background:rgba(255,255,255,0.03);}
+  td.pctcell{color:var(--teal);}
+  .branch-tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:middle;}
 
-  .gaugestrip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;}
-  .gauge{flex:0 0 auto;width:64px;text-align:center;cursor:pointer;padding:8px 4px;border-radius:8px;border:1px solid transparent;}
+  /* Gauge Strip */
+  .gaugestrip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-top:10px;}
+  .gauge{flex:0 0 auto;width:68px;text-align:center;cursor:pointer;padding:8px 4px;border-radius:8px;border:1px solid transparent;transition:all .15s;}
   .gauge:hover{border-color:var(--line);background:var(--panel-2);}
+  .gauge.selected{border-color:var(--amber);background:rgba(255,138,61,0.08);}
   .gauge .dow{font-size:10px;color:var(--faint);text-transform:uppercase;font-family:'Rajdhani',sans-serif;letter-spacing:.06em;}
-  .gauge .dnum{font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--text);margin:4px 0;}
-  .gauge svg{display:block;margin:0 auto;}
+  .gauge .dnum{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--text);margin:4px 0 1px;}
+  .gauge .dmon{font-size:10px;color:var(--faint);}
+  .gauge svg{display:block;margin:2px auto;}
 
-  .modal-overlay{position:fixed;inset:0;background:rgba(6,9,13,0.72);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
+  /* Form / Daily Entry */
+  .form-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;}
+  .field{margin-bottom:14px;}
+  .field label{display:flex;justify-content:space-between;align-items:center;font-family:'Rajdhani',sans-serif;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;font-weight:600;}
+  .field label .hint{font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0;font-size:11px;color:var(--faint);font-weight:400;}
+  .field input, .field select, .field textarea{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--text);
+    padding:10px 12px;font-family:'Inter',sans-serif;font-size:15px;
+  }
+  .field textarea{font-family:'JetBrains Mono',monospace;font-size:12px;resize:vertical;min-height:110px;}
+  .field input:focus, .field select:focus, .field textarea:focus{outline:none;border-color:var(--amber);}
+  .field input[readonly]{color:var(--muted);background:rgba(33,43,54,0.55);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:480px){.row2{grid-template-columns:1fr;}}
+  .savebtn{width:100%;background:var(--amber);color:#241203;border:none;border-radius:9px;padding:13px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:16px;letter-spacing:.03em;cursor:pointer;margin-top:6px;}
+  .savebtn:disabled{opacity:.5;cursor:default;}
+  .savebtn:hover:not(:disabled){filter:brightness(1.06);}
+
+  .toast{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;text-align:center;}
+  .toast.ok{background:rgba(53,208,176,0.12);border:1px solid var(--teal);color:var(--teal);}
+  .toast.err{background:rgba(242,97,140,0.12);border:1px solid var(--rose);color:var(--rose);}
+  .toast.info{background:rgba(94,182,240,0.12);border:1px solid var(--blue);color:var(--blue);}
+
+  .recent{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+  .recent h3{font-family:'Rajdhani',sans-serif;font-size:15px;margin:0 0 10px;color:var(--text);}
+  .recent-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);flex-wrap:wrap;}
+  .recent-row:last-child{border-bottom:none;}
+  .recent-row b{color:var(--text);font-weight:600;}
+  .recent-meta{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal);margin-top:2px;}
+  .recent-actions{display:flex;gap:6px;flex-shrink:0;}
+
+  /* Modals */
+  .modal-overlay{position:fixed;inset:0;background:rgba(6,9,13,0.75);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;}
   .modal-overlay.show{display:flex;}
-  .modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:760px;width:100%;max-height:85vh;overflow-y:auto;padding:22px 24px;}
-  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:920px;width:100%;max-height:88vh;overflow-y:auto;padding:22px 24px;}
+  .modal.narrow{max-width:640px;}
+  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;gap:12px;}
   .modal-head h2{margin:0;font-family:'Rajdhani',sans-serif;font-size:22px;}
   .modal-head .sub{color:var(--muted);font-size:12px;margin-top:2px;}
-  .closebtn{background:var(--panel-2);border:1px solid var(--line);color:var(--muted);width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:15px;}
-  .modal-team{border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin-bottom:10px;}
+  .closebtn{background:var(--panel-2);border:1px solid var(--line);color:var(--muted);width:32px;height:32px;border-radius:7px;cursor:pointer;font-size:17px;flex-shrink:0;}
+  .closebtn:hover{color:var(--text);border-color:var(--faint);}
+  .modal-team{border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin-bottom:12px;overflow-x:auto;}
   .modal-team .mt-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
   .modal-team .mt-head .dot{width:8px;height:8px;border-radius:50%;}
-  .modal-team .mt-head b{font-family:'Rajdhani',sans-serif;font-size:14px;}
+  .modal-team .mt-head b{font-family:'Rajdhani',sans-serif;font-size:15px;}
   .mt-metrics{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:8px;}
   .mt-metrics div{font-family:'JetBrains Mono',monospace;font-size:13px;}
-  .mt-metrics span{display:block;font-family:'Inter',sans-serif;font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;}
+
   .modal-metric-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
   .modal-metric-table th{text-align:right;color:var(--faint);font-family:'Rajdhani',sans-serif;font-size:10px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);}
   .modal-metric-table th:first-child{text-align:left;}
@@ -117,12 +187,17 @@
   .modal-metric-table td.pctcell{color:var(--teal);}
   .modal-metric-table tr.tl-row{cursor:pointer;background:rgba(255,255,255,0.03);font-weight:600;}
   .modal-metric-table tr.tl-row:hover{background:rgba(255,255,255,0.06);}
-  .modal-metric-table tr.tl-row td:first-child{color:var(--text);}
   .modal-metric-table tr.exec-row td.indent{padding-left:26px;color:var(--muted);font-weight:400;}
-  .modal-metric-table .caret{display:inline-block;width:12px;color:var(--faint);}
 
-  .empty{padding:60px 20px;text-align:center;color:var(--muted);}
-  .empty .display{font-size:20px;color:var(--text);margin-bottom:8px;}
+  .settings-section{border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:14px;background:rgba(255,255,255,0.015);}
+  .settings-section h4{margin:0 0 8px;font-family:'Rajdhani',sans-serif;font-size:15px;color:var(--text);}
+  .settings-section p{margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.5;}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+  .roster-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center;}
+  .roster-row input{padding:7px 10px;font-size:13px;}
+
+  .hidden{display:none !important;}
+  .empty{padding:36px 16px;text-align:center;color:var(--muted);font-size:13px;}
   ::-webkit-scrollbar{height:8px;width:8px;}
   ::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
 </style>
@@ -136,599 +211,1963 @@
       <h1 class="display">Team performance command center</h1>
       <div class="lede">Sales &middot; CRM &middot; Accessories &middot; Finance &middot; Extended Warranty</div>
     </div>
+    <div class="top-actions">
+      <div class="mode-switch" role="tablist" aria-label="Application view">
+        <button id="navDashboard" class="active" data-view="dashboard">Dashboard</button>
+        <button id="navEntry" data-view="entry">Daily Entry</button>
+      </div>
+      <button class="btn" id="openSettingsBtn" title="Configure Firebase, Branches, or Backup Data">&#9881; Setup</button>
+    </div>
   </header>
 
-  <div class="bar" style="margin-bottom:10px;justify-content:space-between;">
-    <div class="lede" id="fileStatus" style="margin:0;">Connecting to live data...</div>
-    <button class="btn" id="refreshBtn" title="Re-fetch latest data">&#8635; Refresh</button>
-  </div>
-
-  <div class="bar">
-    <div class="grp">
-      <span class="eyebrow">Branch</span>
-      <select id="branchSel"></select>
+  <div class="bar status-bar">
+    <div class="status-left">
+      <span class="status-pill" id="modeBadge"><span class="sdot"></span><span id="modeBadgeText">Loading</span></span>
+      <span id="fileStatus">Initializing...</span>
     </div>
     <div class="grp">
-      <span class="eyebrow">View</span>
-      <div class="segmented" id="periodSeg">
-        <button data-p="day">Day</button>
-        <button data-p="week">Week</button>
-        <button data-p="month">Month</button>
+      <button class="btn sm" id="exportCsvBtn" title="Download current view data as CSV">&#8681; Export CSV</button>
+      <button class="btn sm" id="refreshBtn" title="Redraw dashboard and sync view">&#8635; Refresh</button>
+    </div>
+  </div>
+
+  <!-- ================= DASHBOARD VIEW ================= -->
+  <section id="dashboardView">
+    <div class="bar">
+      <div class="grp">
+        <span class="eyebrow">Branch</span>
+        <select id="branchSel" aria-label="Filter by branch"></select>
+      </div>
+      <div class="grp">
+        <span class="eyebrow">View</span>
+        <div class="segmented" id="periodSeg">
+          <button type="button" data-p="day">Day</button>
+          <button type="button" data-p="week">Week</button>
+          <button type="button" data-p="month">Month</button>
+        </div>
+      </div>
+      <div class="grp">
+        <button type="button" class="navbtn" id="prevBtn" aria-label="Previous period">&#8249;</button>
+        <div class="rangelabel" id="rangeLabel">-</div>
+        <button type="button" class="navbtn" id="nextBtn" aria-label="Next period">&#8250;</button>
+        <button type="button" class="btn sm" id="todayBtn" title="Jump to latest date">Latest</button>
       </div>
     </div>
-    <div class="grp">
-      <button class="navbtn" id="prevBtn">&#8249;</button>
-      <div class="rangelabel" id="rangeLabel">-</div>
-      <button class="navbtn" id="nextBtn">&#8250;</button>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div id="kpiRow" class="kpirow"></div>
+
+    <div class="grid2" id="mainGrid">
+      <div class="panelbox" id="panelLeft"></div>
+      <div class="panelbox" id="panelRight"></div>
     </div>
-  </div>
 
-  <div class="tabs" id="tabs"></div>
-
-  <div id="kpiRow" class="kpirow"></div>
-
-  <div class="grid2">
-    <div class="panelbox">
-      <h3>Reporting chain &mdash; Branch Manager &rarr; Team Leader &rarr; Executive</h3>
-      <table id="hierTable"><thead></thead><tbody></tbody></table>
+    <div class="panelbox" id="gaugeBox">
+      <div class="panel-head">
+        <h3>Daily gauge strip &mdash; click a day for the full breakdown</h3>
+        <span class="eyebrow" id="gaugeScopeNote">Last 14 active days</span>
+      </div>
+      <div class="gaugestrip" id="gaugeStrip"></div>
     </div>
-    <div class="panelbox">
-      <h3 id="chartTitle">Trend</h3>
-      <div style="position:relative;height:230px;">
-        <canvas id="trendChart" role="img" aria-label="Trend chart of team metrics over time"></canvas>
+  </section>
+
+  <!-- ================= DAILY DATA ENTRY VIEW ================= -->
+  <section id="entryView" class="hidden">
+    <div class="entry-wrap">
+      <div class="entry-tabs" id="teamTabs">
+        <button type="button" data-team="sales">Sales</button>
+        <button type="button" data-team="crm">CRM</button>
+        <button type="button" data-team="accessories">Accessories</button>
+        <button type="button" data-team="warranty">Ext. Warranty</button>
+        <button type="button" data-team="financeRetail">Finance - Retail</button>
+        <button type="button" data-team="financeTL">Finance - Team Leader</button>
+      </div>
+
+      <div class="form-card">
+        <form id="entryForm" novalidate>
+          <div class="field">
+            <label for="f_date">Date <span class="hint" id="entryModeHint"></span></label>
+            <input type="date" id="f_date" required>
+          </div>
+          <div id="dynamicFields"></div>
+          <button type="submit" class="savebtn" id="saveBtn">Save entry</button>
+          <div id="toast"></div>
+        </form>
+      </div>
+
+      <div class="recent">
+        <h3 id="recentTitle">Recently submitted</h3>
+        <div id="recentList" style="font-size:12px;color:var(--faint);">Nothing yet.</div>
       </div>
     </div>
-  </div>
-
-  <div class="panelbox">
-    <h3>Daily gauge strip &mdash; click a day for the full breakdown</h3>
-    <div class="gaugestrip" id="gaugeStrip"></div>
-  </div>
+  </section>
 
 </div>
 
-<div class="modal-overlay" id="modalOverlay">
+<!-- ================= DAY BREAKDOWN MODAL ================= -->
+<div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalDate">
   <div class="modal">
     <div class="modal-head">
       <div>
         <h2 id="modalDate">-</h2>
         <div class="sub" id="modalSub">Team-wise breakdown</div>
       </div>
-      <button class="closebtn" id="modalClose">&times;</button>
+      <button type="button" class="closebtn" id="modalClose" aria-label="Close">&times;</button>
     </div>
     <div id="modalBody"></div>
   </div>
 </div>
 
-<script>
-const TEAMS = {
-  sales: {label:'Sales', color:'#FF8A3D', metrics:['enquiry','testDrive','bookings','retail'],
-    metricLabels:{enquiry:'Enquiry', testDrive:'Test drive', bookings:'Bookings', retail:'Retail'}},
-  crm: {label:'CRM', color:'#9B8CF2', metrics:['calls'], metricLabels:{calls:'Calls'}},
-  accessories: {label:'Accessories', color:'#35D0B0', metrics:['accOrders'], metricLabels:{accOrders:'Orders'}},
-  finance: {label:'Finance', color:'#F2618C', metrics:['financeDone'], metricLabels:{financeDone:'Finance done'}},
-  warranty: {label:'Extended warranty', color:'#5EB6F0', metrics:['warrantyDone'], metricLabels:{warrantyDone:'Warranty done'}},
+<!-- ================= SETUP / SETTINGS MODAL ================= -->
+<div class="modal-overlay" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+  <div class="modal narrow">
+    <div class="modal-head">
+      <div>
+        <h2 id="settingsHeading">Setup &amp; Data Sync</h2>
+        <div class="sub">Connect Firebase Firestore, manage branches, or work offline locally</div>
+      </div>
+      <button type="button" class="closebtn" id="settingsClose" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="settings-section">
+      <h4>1. Firebase Firestore (Live Multi-User Sync)</h4>
+      <p>Paste your Firebase Web SDK config object below (from Firebase Console &rarr; Project Settings &rarr; Your apps) and click <b>Save &amp; Connect</b>. For permanent deployment across all staff devices on GitHub Pages, also paste these values into <code>DEFAULT_FIREBASE_CONFIG</code> near the top of <code>index.html</code>.</p>
+      <div class="field">
+        <label for="fbPasteBox">Firebase Config (JSON or JS snippet)</label>
+        <textarea id="fbPasteBox" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="saveFbBtn">Save &amp; Connect Firebase</button>
+        <button type="button" class="btn" id="clearFbBtn">Disconnect (Use Local Mode)</button>
+      </div>
+      <div id="fbSettingsToast"></div>
+    </div>
+
+    <div class="settings-section">
+      <h4>2. Branch &amp; Branch Manager Roster</h4>
+      <p>Auto-fills Branch Manager on the Daily Entry form. Leave Branch Manager empty if you want staff to type it per entry.</p>
+      <div id="rosterEditor"></div>
+      <div class="btn-row">
+        <button type="button" class="btn sm" id="addBranchRowBtn">+ Add Branch</button>
+        <button type="button" class="btn sm primary" id="saveRosterBtn">Save Roster</button>
+        <button type="button" class="btn sm" id="resetRosterBtn">Reset Defaults</button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h4>3. Local / Demo Data Controls</h4>
+      <p>When Firebase is not connected, entries are stored in this browser's local storage so you can enter data and see live dashboard charts immediately.</p>
+      <div class="btn-row">
+        <button type="button" class="btn sm" id="loadDemoBtn">Load Demo Sample Data</button>
+        <button type="button" class="btn sm" id="exportJsonBtn">Export JSON Backup</button>
+        <button type="button" class="btn sm" id="importJsonBtn">Import JSON Backup</button>
+        <input type="file" id="importJsonFile" accept="application/json" class="hidden">
+        <button type="button" class="btn sm danger" id="clearLocalBtn">Clear Local Data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* =========================================================================
+   STEP 1 - OPTIONAL PERMANENT FIREBASE CONFIG FOR GITHUB PAGES
+   Paste your Firebase Web App credentials here before pushing to GitHub so
+   every device automatically connects to your live Firestore database.
+   Leave empty ("") to use Local Storage / Demo Mode or configure in Setup.
+========================================================================= */
+const DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: "",
 };
-const TEAM_ORDER = ['sales','crm','accessories','finance','warranty'];
-const TEAM_NAME_MAP = {'sales':'sales','crm':'crm','accessories':'accessories','finance':'finance',
-  'extended warranty':'warranty','warranty':'warranty','extendedwarranty':'warranty'};
+
+/* =========================================================================
+   STEP 2 - DEFAULT BRANCH ROSTER (SHARED BY DASHBOARD & DATA ENTRY)
+========================================================================= */
+const DEFAULT_BRANCHES = [
+  { branch: "Sirsi", bm: "Ganesh Shetty" },
+  { branch: "Amargol", bm: "Mahantesh Matti" },
+  { branch: "Gokul Road", bm: "Shekhar Telegoudar" },
+  { branch: "Kusugal Road", bm: "Shrinivas Gutti" },
+  { branch: "Haveri", bm: "Shrinivas Gutti" },
+  { branch: "Hubli", bm: "" },
+  { branch: "Dharwad", bm: "" },
+  { branch: "Dandeli", bm: "" },
+  { branch: "Karwar", bm: "" },
+];
+
+const PAYMENT_TYPES = ["Full Payment", "In House", "Out House", "Cash"];
+const BRANCH_CODES = ["402", "512", "103", "CPO"];
+
+const COLLECTIONS = {
+  sales: "sales_entries",
+  crm: "crm_entries",
+  accessories: "accessories_entries",
+  warranty: "warranty_entries",
+  financeRetail: "finance_retail_entries",
+  financeTL: "finance_tl_entries",
+};
+
+const TEAMS = {
+  sales:       { label: "Sales",             color: "#FF8A3D", metric: null,           metricLabel: "Sales" },
+  crm:         { label: "CRM",               color: "#9B8CF2", metric: "calls",        metricLabel: "Calls" },
+  accessories: { label: "Accessories",       color: "#35D0B0", metric: "accOrders",    metricLabel: "Orders" },
+  warranty:    { label: "Extended warranty", color: "#5EB6F0", metric: "warrantyDone", metricLabel: "Warranty done" },
+  finance:     { label: "Finance",           color: "#F2618C", metric: null,           metricLabel: "Finance" },
+};
+
+const LS_KEYS = {
+  fbConfig: "tpcc_firebase_config_v1",
+  localData: "tpcc_local_data_v1",
+  roster: "tpcc_branch_roster_v1",
+  mode: "tpcc_data_mode_v1",
+};
+
+import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore, collection, doc, setDoc, deleteDoc, serverTimestamp, onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* =========================================================================
+   UTILITIES (SAFE ESCAPING, DATES, ID SLUGS, NUMBERS)
+========================================================================= */
+function escHtml(val){
+  return String(val ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
 
 function toLocalISO(d){
-  // Converts a Date to YYYY-MM-DD using LOCAL date parts, never UTC.
-  // (date.toISOString() converts to UTC first, which silently shifts
-  // the calendar date by a day in timezones ahead of UTC, e.g. India.)
   const y = d.getFullYear();
-  const m = String(d.getMonth()+1).padStart(2,'0');
-  const day = String(d.getDate()).padStart(2,'0');
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 
-let rows = [];
-let branches = [];
-let state = {branch:'All branches', period:'day', anchor:null, tab:'overview'};
+function todayStr(){
+  return toLocalISO(new Date());
+}
+
+function isValidISODate(str){
+  if(typeof str !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const d = new Date(str + "T00:00:00");
+  return !Number.isNaN(d.getTime()) && toLocalISO(d) === str;
+}
+
+function sanitizeInt(val){
+  const n = Number.parseInt(val, 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function slugPart(str){
+  return String(str || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function sumBy(rows, key){
+  return rows.reduce((s, r) => s + (Number(r[key]) || 0), 0);
+}
+
+function pctStr(num, den){
+  return den > 0 ? ((num / den) * 100).toFixed(1) + "%" : "0.0%";
+}
+
+function emptyDataset(){
+  return { sales: [], crm: [], accessories: [], warranty: [], financeRetail: [], financeTL: [] };
+}
+
+/* =========================================================================
+   APP STATE
+========================================================================= */
+let data = emptyDataset();
+let dataMode = "demo"; // 'firebase' | 'local' | 'demo'
+let db = null;
+let firebaseApp = null;
+let unsubListeners = [];
 let trendChartInst = null;
+let toastTimer = null;
 
-function genSample(){
-  const branchesList = ['Vijayawada','Guntur'];
-  const bmByBranch = {'Vijayawada':'Ravi Kumar','Guntur':'Meena Iyer'};
-  const salesTL = {'Vijayawada':'Suresh Babu','Guntur':'Arjun Nair'};
-  const crmTL = {'Vijayawada':'Lakshmi Devi','Guntur':'Farhan Ali'};
-  const otherTL = {'Vijayawada':'Manoj Singh','Guntur':'Deepa Menon'};
-  const salesExecs = {'Vijayawada':['Anil Reddy','Kiran Varma','Sowmya N'],'Guntur':['Rahul Sinha','Bhavana K']};
-  const creExecs = {'Vijayawada':['Priya Sharma','Divya Rao'],'Guntur':['Naveen Kumar','Swathi P']};
-  const otherExecs = {'Vijayawada':['Vikram Chowdary'],'Guntur':['Ayesha Begum']};
-  const out = [];
-  const today = new Date('2026-07-01T00:00:00');
-  for(let d=27; d>=0; d--){
-    const dt = new Date(today); dt.setDate(dt.getDate()-d);
-    const ds = toLocalISO(dt);
-    branchesList.forEach(br=>{
-      salesExecs[br].forEach(ex=>{
-        out.push({date:ds,branch:br,bm:bmByBranch[br],team:'sales',tl:salesTL[br],exec:ex,
-          enquiry: 4+Math.floor(Math.random()*10), testDrive: 1+Math.floor(Math.random()*5),
-          bookings: Math.floor(Math.random()*4), retail: Math.floor(Math.random()*3),
-          calls:0,accOrders:0,financeDone:0,warrantyDone:0});
-      });
-      creExecs[br].forEach(ex=>{
-        out.push({date:ds,branch:br,bm:bmByBranch[br],team:'crm',tl:crmTL[br],exec:ex,
-          enquiry:0,testDrive:0,bookings:0,retail:0,
-          calls: 15+Math.floor(Math.random()*30), accOrders:0,financeDone:0,warrantyDone:0});
-      });
-      otherExecs[br].forEach(ex=>{
-        out.push({date:ds,branch:br,bm:bmByBranch[br],team:'accessories',tl:otherTL[br],exec:ex,
-          enquiry:0,testDrive:0,bookings:0,retail:0,calls:0,
-          accOrders: Math.floor(Math.random()*6), financeDone:0,warrantyDone:0});
-        out.push({date:ds,branch:br,bm:bmByBranch[br],team:'finance',tl:otherTL[br],exec:ex,
-          enquiry:0,testDrive:0,bookings:0,retail:0,calls:0,accOrders:0,
-          financeDone: Math.floor(Math.random()*4), warrantyDone:0});
-        out.push({date:ds,branch:br,bm:bmByBranch[br],team:'warranty',tl:otherTL[br],exec:ex,
-          enquiry:0,testDrive:0,bookings:0,retail:0,calls:0,accOrders:0,financeDone:0,
-          warrantyDone: Math.floor(Math.random()*3)});
-      });
-    });
-  }
-  return out;
-}
+let roster = loadRoster();
+let branchesList = ["All branches"];
+let state = {
+  view: "dashboard", // 'dashboard' | 'entry'
+  branch: "All branches",
+  period: "day",
+  anchor: null,
+  tab: "overview",
+  entryTeam: "sales",
+  collapsedBMs: new Set(),
+  collapsedTLs: new Set(),
+};
 
-function normHeader(h){ return String(h||'').trim().toLowerCase().replace(/[^a-z0-9]/g,''); }
-
-function parseSheetRows(json){
-  const out = [];
-  json.forEach(r=>{
-    const map = {};
-    Object.keys(r).forEach(k=> map[normHeader(k)] = r[k]);
-    const teamRaw = String(map['team']||'').trim().toLowerCase();
-    const team = TEAM_NAME_MAP[teamRaw] || TEAM_NAME_MAP[teamRaw.replace(/\s+/g,'')] || null;
-    if(!team) return;
-    let dateVal = map['date'];
-    let ds;
-    if(dateVal instanceof Date){ ds = toLocalISO(dateVal); }
-    else if(typeof dateVal === 'number'){
-      const d = XLSX.SSF.parse_date_code(dateVal);
-      ds = `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
-    } else {
-      const parsed = new Date(dateVal);
-      ds = isNaN(parsed) ? String(dateVal) : toLocalISO(parsed);
+function loadRoster(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(LS_KEYS.roster) || "null");
+    if(Array.isArray(saved) && saved.length){
+      return saved
+        .filter(x => x && typeof x.branch === "string" && x.branch.trim())
+        .map(x => ({ branch: x.branch.trim(), bm: String(x.bm || "").trim() }));
     }
-    out.push({
-      date: ds,
-      branch: String(map['branch']||'Unassigned').trim() || 'Unassigned',
-      bm: String(map['branchmanager']||'Unassigned').trim() || 'Unassigned',
-      team: team,
-      tl: String(map['teamleader']||'Unassigned').trim() || 'Unassigned',
-      exec: String(map['executive']||'Unassigned').trim() || 'Unassigned',
-      enquiry: Number(map['enquiry']||0)||0,
-      testDrive: Number(map['testdrive']||0)||0,
-      bookings: Number(map['bookings']||0)||0,
-      retail: Number(map['retail']||0)||0,
-      calls: Number(map['calls']||0)||0,
-      accOrders: Number(map['accessoryorders']||0)||0,
-      financeDone: Number(map['financedone']||0)||0,
-      warrantyDone: Number(map['warrantydone']||0)||0,
+  }catch(_){}
+  return DEFAULT_BRANCHES.map(x => ({ ...x }));
+}
+
+function saveRosterToStorage(){
+  localStorage.setItem(LS_KEYS.roster, JSON.stringify(roster));
+}
+
+function getEffectiveFirebaseConfig(){
+  if(DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId){
+    return { ...DEFAULT_FIREBASE_CONFIG };
+  }
+  try{
+    const saved = JSON.parse(localStorage.getItem(LS_KEYS.fbConfig) || "null");
+    if(saved && saved.apiKey && saved.projectId) return saved;
+  }catch(_){}
+  return null;
+}
+
+/* =========================================================================
+   DEMO SAMPLE DATA GENERATOR (RELATIVE TO TODAY, USES REAL ROSTER)
+========================================================================= */
+function genSample(){
+  const activeBranches = roster.slice(0, 5);
+  const sampleSalesTL = {
+    "Sirsi": "Raghavendra K", "Amargol": "Suresh Patil",
+    "Gokul Road": "Arjun Deshpande", "Kusugal Road": "Prashant Hegde", "Haveri": "Manjunath B"
+  };
+  const sampleCrmTL = {
+    "Sirsi": "Lakshmi Bhat", "Amargol": "Deepa Kulkarni",
+    "Gokul Road": "Kavita Rao", "Kusugal Road": "Pooja Naik", "Haveri": "Sneha Joshi"
+  };
+  const sampleOtherTL = {
+    "Sirsi": "Vinayak G", "Amargol": "Santosh M",
+    "Gokul Road": "Naveen S", "Kusugal Road": "Rakesh P", "Haveri": "Girish K"
+  };
+  const salesExecMap = {
+    "Sirsi": ["Anil Reddy", "Kiran Varma"],
+    "Amargol": ["Rahul Kulkarni", "Sowmya N", "Darshan P"],
+    "Gokul Road": ["Bhavana K", "Chetan R"],
+    "Kusugal Road": ["Vishal M", "Meghana S"],
+    "Haveri": ["Praveen D", "Akshata B"],
+  };
+  const crmExecMap = {
+    "Sirsi": ["Priya Sharma"], "Amargol": ["Divya Rao", "Swathi P"],
+    "Gokul Road": ["Neha K"], "Kusugal Road": ["Shruti B"], "Haveri": ["Ananya M"]
+  };
+  const otherExecMap = {
+    "Sirsi": ["Vikram C"], "Amargol": ["Harish T"],
+    "Gokul Road": ["Ayesha B"], "Kusugal Road": ["Nitin R"], "Haveri": ["Sagar K"]
+  };
+  const financeTLs = ["Anil", "Raghu", "Ganesh", "Shekhar", "Shrinivas"];
+
+  const out = emptyDataset();
+  const now = new Date();
+  // Deterministic-ish pseudo-random so demo stays tidy
+  let seed = 42;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+  for(let d = 20; d >= 0; d--){
+    const dt = new Date(now);
+    dt.setDate(dt.getDate() - d);
+    const ds = toLocalISO(dt);
+
+    activeBranches.forEach(({ branch, bm }) => {
+      const bmName = bm || "Branch Manager";
+      const sTL = sampleSalesTL[branch] || "Sales TL";
+      const cTL = sampleCrmTL[branch] || "CRM TL";
+      const oTL = sampleOtherTL[branch] || "Ops TL";
+
+      (salesExecMap[branch] || ["Executive 1"]).forEach(ex => {
+        const enquiry = 4 + Math.floor(rand() * 10);
+        const testDrive = Math.min(enquiry, 1 + Math.floor(rand() * 5));
+        const bookings = Math.min(testDrive, Math.floor(rand() * 4));
+        const retail = Math.min(bookings, Math.floor(rand() * 3));
+        out.sales.push({
+          id: `${ds}_${slugPart(branch)}_${slugPart(sTL)}_${slugPart(ex)}`,
+          date: ds, branch, bm: bmName, tl: sTL, exec: ex,
+          enquiry, testDrive, bookings, retail
+        });
+      });
+
+      (crmExecMap[branch] || ["CRE 1"]).forEach(ex => {
+        out.crm.push({
+          id: `${ds}_${slugPart(branch)}_${slugPart(cTL)}_${slugPart(ex)}`,
+          date: ds, branch, bm: bmName, tl: cTL, exec: ex,
+          calls: 18 + Math.floor(rand() * 28)
+        });
+      });
+
+      (otherExecMap[branch] || ["Exec 1"]).forEach(ex => {
+        out.accessories.push({
+          id: `${ds}_${slugPart(branch)}_${slugPart(oTL)}_${slugPart(ex)}`,
+          date: ds, branch, bm: bmName, tl: oTL, exec: ex,
+          accOrders: Math.floor(rand() * 6)
+        });
+        out.warranty.push({
+          id: `${ds}_${slugPart(branch)}_${slugPart(oTL)}_${slugPart(ex)}`,
+          date: ds, branch, bm: bmName, tl: oTL, exec: ex,
+          warrantyDone: Math.floor(rand() * 4)
+        });
+      });
     });
-  });
+
+    PAYMENT_TYPES.forEach(pt => {
+      BRANCH_CODES.forEach(bc => {
+        if(rand() > 0.35){
+          const cnt = pt === "Full Payment" ? 1 + Math.floor(rand() * 4) : Math.floor(rand() * 3);
+          if(cnt > 0){
+            out.financeRetail.push({
+              id: `${ds}_${slugPart(pt)}_${slugPart(bc)}`,
+              date: ds, paymentType: pt, branchCode: bc, count: cnt
+            });
+          }
+        }
+      });
+    });
+
+    financeTLs.forEach(tl => {
+      out.financeTL.push({
+        id: `${ds}_${slugPart(tl)}`,
+        date: ds, tl,
+        retail: Math.floor(rand() * 3),
+        alloc100: Math.floor(rand() * 7),
+        alloc50: Math.floor(rand() * 2),
+        vna100: 5 + Math.floor(rand() * 10),
+        vna50: Math.floor(rand() * 2)
+      });
+    });
+  }
   return out;
 }
 
-const DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSI-STE6D8KcUEst_27dOcQBZYzseHZ6uspi0PF3RjsluRqpK0ZM7rOXnHtFvmZo6747pLroTr-ZH_i/pub?gid=1844731821&single=true&output=csv";
+/* =========================================================================
+   LOCAL STORAGE PERSISTENCE
+========================================================================= */
+function loadLocalData(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(LS_KEYS.localData) || "null");
+    if(raw && typeof raw === "object"){
+      const clean = emptyDataset();
+      Object.keys(clean).forEach(k => {
+        if(Array.isArray(raw[k])) clean[k] = raw[k].filter(r => r && isValidISODate(r.date));
+      });
+      return clean;
+    }
+  }catch(_){}
+  return null;
+}
 
-let lastSheetUrl = null;
+function saveLocalData(){
+  localStorage.setItem(LS_KEYS.localData, JSON.stringify(data));
+}
 
-function toCsvExportUrl(raw){
-  raw = raw.trim();
-  // Already a csv export/pub link
-  if(/output=csv|\/pub\?/.test(raw) || raw.endsWith('.csv')) return raw;
-  // Standard share link -> convert to csv export
-  const m = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-  if(m){
-    const gidMatch = raw.match(/gid=([0-9]+)/);
-    const gid = gidMatch ? gidMatch[1] : '0';
-    return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv&gid=${gid}`;
+function upsertLocalRow(teamKey, docId, rowObj){
+  const list = data[teamKey] || [];
+  const idx = list.findIndex(r => r.id === docId);
+  const record = { ...rowObj, id: docId };
+  if(idx >= 0) list[idx] = record;
+  else list.push(record);
+  data[teamKey] = list;
+  saveLocalData();
+}
+
+function deleteLocalRow(teamKey, docId){
+  data[teamKey] = (data[teamKey] || []).filter(r => r.id !== docId);
+  saveLocalData();
+}
+
+/* =========================================================================
+   STATUS BADGE & DATA CONNECTION MANAGER
+========================================================================= */
+function setStatus(kind, badgeLabel, text){
+  const pill = document.getElementById("modeBadge");
+  const badgeText = document.getElementById("modeBadgeText");
+  const statusEl = document.getElementById("fileStatus");
+  pill.className = "status-pill " + kind;
+  badgeText.textContent = badgeLabel;
+  statusEl.textContent = text;
+  const entryHint = document.getElementById("entryModeHint");
+  if(entryHint){
+    if(dataMode === "firebase") entryHint.textContent = "Syncs live to Firebase";
+    else if(dataMode === "local") entryHint.textContent = "Saves to browser storage";
+    else entryHint.textContent = "Demo mode · saving switches to Local Storage";
   }
-  return raw;
 }
 
-function loadFromSheetUrl(rawUrl){
-  const url = toCsvExportUrl(rawUrl);
-  document.getElementById('fileStatus').innerHTML = 'Connecting...';
-  fetch(url)
-    .then(res=>{
-      if(!res.ok) throw new Error('Sheet not reachable (status '+res.status+'). Make sure it is published / shared as "Anyone with the link".');
-      return res.text();
-    })
-    .then(text=>{
-      const wb = XLSX.read(text, {type:'string'});
-      const sheetName = wb.SheetNames.find(n=>/daily|report|data/i.test(n)) || wb.SheetNames[0];
-      const json = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], {defval:''});
-      const parsed = parseSheetRows(json);
-      if(parsed.length===0){
-        document.getElementById('fileStatus').innerHTML = 'Connected, but no matching rows found - check column headers.';
-        return;
+function detachAllListeners(){
+  unsubListeners.forEach(fn => { try{ fn(); }catch(_){} });
+  unsubListeners = [];
+}
+
+function docToRow(key, id, d){
+  if(!d || !isValidISODate(d.date)) return null;
+  if(key === "financeRetail"){
+    return {
+      id, date: d.date,
+      paymentType: String(d.paymentType || "Full Payment"),
+      branchCode: String(d.branchCode || "402"),
+      count: sanitizeInt(d.count),
+    };
+  }
+  if(key === "financeTL"){
+    return {
+      id, date: d.date,
+      tl: String(d.tl || "Unassigned").trim() || "Unassigned",
+      retail: sanitizeInt(d.retail),
+      alloc100: sanitizeInt(d.alloc100),
+      alloc50: sanitizeInt(d.alloc50),
+      vna100: sanitizeInt(d.vna100),
+      vna50: sanitizeInt(d.vna50),
+    };
+  }
+  return {
+    id, date: d.date,
+    branch: String(d.branch || "Unassigned").trim() || "Unassigned",
+    bm: String(d.bm || "Unassigned").trim() || "Unassigned",
+    tl: String(d.tl || "Unassigned").trim() || "Unassigned",
+    exec: String(d.exec || "Unassigned").trim() || "Unassigned",
+    enquiry: sanitizeInt(d.enquiry),
+    testDrive: sanitizeInt(d.testDrive),
+    bookings: sanitizeInt(d.bookings),
+    retail: sanitizeInt(d.retail),
+    calls: sanitizeInt(d.calls),
+    accOrders: sanitizeInt(d.accOrders),
+    warrantyDone: sanitizeInt(d.warrantyDone),
+  };
+}
+
+async function connectDataSource(){
+  detachAllListeners();
+  db = null;
+
+  const fbCfg = getEffectiveFirebaseConfig();
+  if(fbCfg){
+    setStatus("live", "Connecting", "Connecting to Firebase Firestore...");
+    try{
+      if(getApps().length){
+        await Promise.all(getApps().map(a => deleteApp(a)));
       }
-      rows = parsed;
-      lastSheetUrl = rawUrl;
-      const now = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-      document.getElementById('fileStatus').innerHTML = `Live &middot; ${rows.length} rows &middot; last refreshed ${now}`;
-      initFromRows();
-    })
-    .catch(err=>{
-      document.getElementById('fileStatus').innerHTML = `<span style="color:var(--rose)">Could not load sheet: ${err.message}</span>`;
-    });
+      firebaseApp = initializeApp(fbCfg);
+      db = getFirestore(firebaseApp);
+      dataMode = "firebase";
+      data = emptyDataset();
+
+      Object.keys(COLLECTIONS).forEach(key => {
+        const unsub = onSnapshot(
+          collection(db, COLLECTIONS[key]),
+          snap => {
+            const rows = [];
+            snap.forEach(docSnap => {
+              const row = docToRow(key, docSnap.id, docSnap.data());
+              if(row) rows.push(row);
+            });
+            data[key] = rows;
+            const nowStr = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+            setStatus("live", "Live Firebase", `Connected to ${fbCfg.projectId} · updated ${nowStr}`);
+            refreshAllViews();
+          },
+          err => {
+            setStatus("err", "Firestore Error", `Error on ${COLLECTIONS[key]}: ${err.message}`);
+          }
+        );
+        unsubListeners.push(unsub);
+      });
+      refreshAllViews();
+      return;
+    }catch(err){
+      setStatus("err", "Firebase Error", `Could not initialize Firebase: ${err.message}. Falling back to local mode.`);
+      db = null;
+    }
+  }
+
+  // Not using Firebase: check if user has local data saved
+  const savedLocal = loadLocalData();
+  const preferredMode = localStorage.getItem(LS_KEYS.mode);
+  if(savedLocal && preferredMode === "local"){
+    dataMode = "local";
+    data = savedLocal;
+    setStatus("local", "Local Mode", "Using browser storage · open Setup to connect Firebase for multi-device sync");
+  } else {
+    dataMode = "demo";
+    data = genSample();
+    setStatus("demo", "Demo Data", "Showing sample data · add entries or open Setup to connect Firebase");
+  }
+  refreshAllViews();
 }
 
-document.getElementById('refreshBtn').addEventListener('click', ()=>{
-  loadFromSheetUrl(lastSheetUrl || DEFAULT_SHEET_URL);
-});
-
-function initFromRows(){
-  branches = ['All branches', ...Array.from(new Set(rows.map(r=>r.branch))).sort()];
-  const branchSel = document.getElementById('branchSel');
-  branchSel.innerHTML = branches.map(b=>`<option value="${b}">${b}</option>`).join('');
-  state.branch = 'All branches';
-  const allDates = Array.from(new Set(rows.map(r=>r.date))).sort();
-  state.anchor = allDates[allDates.length-1];
-  render();
-}
-
-function buildTabs(){
-  const tabsEl = document.getElementById('tabs');
-  const items = [{key:'overview', label:'Overview', color:'#8891A0'}]
-    .concat(TEAM_ORDER.map(k=>({key:k,label:TEAMS[k].label,color:TEAMS[k].color})));
-  tabsEl.innerHTML = items.map(it=>
-    `<div class="tab ${state.tab===it.key?'active':''}" data-tab="${it.key}">
-      <span class="dot" style="background:${it.color}"></span>${it.label}
-    </div>`).join('');
-  tabsEl.querySelectorAll('.tab').forEach(el=>{
-    el.addEventListener('click', ()=>{ state.tab = el.dataset.tab; render(); });
+function getAllActiveDates(){
+  const dates = new Set();
+  Object.values(data).forEach(arr => {
+    arr.forEach(r => { if(isValidISODate(r.date)) dates.add(r.date); });
   });
+  return Array.from(dates).sort();
 }
 
-function filteredRows(){
-  return state.branch==='All branches' ? rows : rows.filter(r=>r.branch===state.branch);
+function refreshAllViews(){
+  // Populate branch filter dropdown from roster + actual recorded branches
+  const allChain = [].concat(data.sales, data.crm, data.accessories, data.warranty);
+  const branchSet = new Set(roster.map(r => r.branch));
+  allChain.forEach(r => { if(r.branch) branchSet.add(r.branch); });
+  branchesList = ["All branches", ...Array.from(branchSet).sort((a, b) => a.localeCompare(b))];
+
+  const branchSel = document.getElementById("branchSel");
+  const prevBranch = state.branch;
+  branchSel.innerHTML = branchesList.map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join("");
+  state.branch = branchesList.includes(prevBranch) ? prevBranch : "All branches";
+  branchSel.value = state.branch;
+
+  const allDates = getAllActiveDates();
+  if(!state.anchor || !isValidISODate(state.anchor)){
+    state.anchor = allDates[allDates.length - 1] || todayStr();
+  }
+
+  renderDashboard();
+  updateEntryDatalists();
+  renderRecentEntries();
+}
+
+/* =========================================================================
+   PERIOD & FILTER HELPERS
+========================================================================= */
+function getWeekBoundsISO(anchorISO){
+  const a = new Date(anchorISO + "T00:00:00");
+  const start = new Date(a);
+  start.setDate(a.getDate() - a.getDay());
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  return [toLocalISO(start), toLocalISO(end)];
 }
 
 function dateInPeriod(dateStr, period, anchor){
-  const d = new Date(dateStr+'T00:00:00');
-  const a = new Date(anchor+'T00:00:00');
-  if(period==='day') return dateStr===anchor;
-  if(period==='week'){
-    const startOfWeek = new Date(a); startOfWeek.setDate(a.getDate()-a.getDay());
-    const endOfWeek = new Date(startOfWeek); endOfWeek.setDate(startOfWeek.getDate()+6);
-    return d>=startOfWeek && d<=endOfWeek;
+  if(!isValidISODate(dateStr) || !isValidISODate(anchor)) return false;
+  if(period === "day") return dateStr === anchor;
+  if(period === "week"){
+    const [s, e] = getWeekBoundsISO(anchor);
+    return dateStr >= s && dateStr <= e;
   }
-  if(period==='month') return d.getFullYear()===a.getFullYear() && d.getMonth()===a.getMonth();
+  if(period === "month") return dateStr.slice(0, 7) === anchor.slice(0, 7);
   return false;
 }
 
-function periodRowsFor(period, anchor){
-  return filteredRows().filter(r=>dateInPeriod(r.date, period, anchor));
+function chainRowsFor(team){
+  const rows = data[team] || [];
+  return state.branch === "All branches" ? rows : rows.filter(r => r.branch === state.branch);
+}
+
+function periodChainRows(team){
+  return chainRowsFor(team).filter(r => dateInPeriod(r.date, state.period, state.anchor));
+}
+
+function periodFinanceRetail(){
+  return data.financeRetail.filter(r => dateInPeriod(r.date, state.period, state.anchor));
+}
+
+function periodFinanceTL(){
+  return data.financeTL.filter(r => dateInPeriod(r.date, state.period, state.anchor));
 }
 
 function fmtRangeLabel(){
-  const a = new Date(state.anchor+'T00:00:00');
-  if(state.period==='day') return a.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
-  if(state.period==='week'){
-    const s = new Date(a); s.setDate(a.getDate()-a.getDay());
-    const e = new Date(s); e.setDate(s.getDate()+6);
-    return `${s.toLocaleDateString('en-IN',{day:'2-digit',month:'short'})} - ${e.toLocaleDateString('en-IN',{day:'2-digit',month:'short'})}`;
+  if(!isValidISODate(state.anchor)) return "-";
+  const a = new Date(state.anchor + "T00:00:00");
+  if(state.period === "day"){
+    return a.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   }
-  return a.toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+  if(state.period === "week"){
+    const [sISO, eISO] = getWeekBoundsISO(state.anchor);
+    const s = new Date(sISO + "T00:00:00");
+    const e = new Date(eISO + "T00:00:00");
+    return `${s.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })} - ${e.toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}`;
+  }
+  return a.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 }
 
 function shiftAnchor(dir){
-  const a = new Date(state.anchor+'T00:00:00');
-  if(state.period==='day') a.setDate(a.getDate()+dir);
-  if(state.period==='week') a.setDate(a.getDate()+dir*7);
-  if(state.period==='month') a.setMonth(a.getMonth()+dir);
+  const a = new Date((isValidISODate(state.anchor) ? state.anchor : todayStr()) + "T00:00:00");
+  if(state.period === "day") a.setDate(a.getDate() + dir);
+  else if(state.period === "week") a.setDate(a.getDate() + dir * 7);
+  else if(state.period === "month") a.setMonth(a.getMonth() + dir);
   state.anchor = toLocalISO(a);
-  render();
+  renderDashboard();
 }
 
-function sumMetrics(rowset, metrics){
-  const totals = {};
-  metrics.forEach(m=>totals[m]=0);
-  rowset.forEach(r=> metrics.forEach(m=> totals[m]+= (r[m]||0)));
-  return totals;
-}
-
-function renderKPIs(rowset){
-  const kpiRow = document.getElementById('kpiRow');
-  let cards = [];
-  if(state.tab==='overview'){
-    TEAM_ORDER.forEach(tk=>{
-      const t = TEAMS[tk];
-      const teamRows = rowset.filter(r=>r.team===tk);
-      const totals = sumMetrics(teamRows, t.metrics);
-      if(tk==='sales'){
-        cards.push({kind:'funnel', label:'Sales funnel', color:t.color, stages:[
-          {name:'Enquiry', val: totals.enquiry},
-          {name:'Test drive', val: totals.testDrive},
-          {name:'Bookings', val: totals.bookings},
-          {name:'Retail', val: totals.retail},
-        ]});
-      } else {
-        const grand = t.metrics.reduce((s,m)=>s+totals[m],0);
-        cards.push({kind:'stat', label:t.label, val:grand, color:t.color, sub:t.metrics.map(m=>`${t.metricLabels[m]} ${totals[m]}`).join(' \u00b7 ')});
-      }
+/* =========================================================================
+   DASHBOARD RENDERING
+========================================================================= */
+function buildTabs(){
+  const tabsEl = document.getElementById("tabs");
+  const items = [{ key: "overview", label: "Overview", color: "#8891A0" }]
+    .concat(["sales", "crm", "accessories", "finance", "warranty"].map(k => ({
+      key: k, label: TEAMS[k].label, color: TEAMS[k].color
+    })));
+  tabsEl.innerHTML = items.map(it =>
+    `<div class="tab ${state.tab === it.key ? "active" : ""}" data-tab="${it.key}">
+      <span class="dot" style="background:${it.color}"></span>${escHtml(it.label)}
+    </div>`
+  ).join("");
+  tabsEl.querySelectorAll(".tab").forEach(el => {
+    el.addEventListener("click", () => {
+      state.tab = el.dataset.tab;
+      renderDashboard();
     });
-  } else if(state.tab==='sales'){
-    const t = TEAMS.sales;
-    const teamRows = rowset.filter(r=>r.team==='sales');
-    const totals = sumMetrics(teamRows, t.metrics);
-    const pct = (num, den) => den>0 ? ((num/den)*100).toFixed(1)+'%' : '0.0%';
-    cards.push({kind:'stat', label:'Enquiry', val:totals.enquiry, color:t.color});
-    cards.push({kind:'pct', label:'Enquiry \u2192 Test drive', val:pct(totals.testDrive, totals.enquiry)});
-    cards.push({kind:'stat', label:'Test drive', val:totals.testDrive, color:t.color});
-    cards.push({kind:'pct', label:'Test drive \u2192 Booking', val:pct(totals.bookings, totals.testDrive)});
-    cards.push({kind:'stat', label:'Bookings', val:totals.bookings, color:t.color});
-    cards.push({kind:'pct', label:'Booking \u2192 Retail', val:pct(totals.retail, totals.bookings)});
-    cards.push({kind:'stat', label:'Retail', val:totals.retail, color:t.color});
-  } else {
-    const t = TEAMS[state.tab];
-    const teamRows = rowset.filter(r=>r.team===state.tab);
-    const totals = sumMetrics(teamRows, t.metrics);
-    t.metrics.forEach(m=> cards.push({kind:'stat', label:t.metricLabels[m], val:totals[m], color:t.color}));
-    const execCount = new Set(teamRows.map(r=>r.exec)).size;
-    cards.push({kind:'stat', label:'Active executives', val:execCount, color:'#8891A0'});
-  }
-  kpiRow.innerHTML = cards.map(renderKpiCard).join('');
+  });
+}
+
+function financeSnapshot(rowsRetail, rowsTL){
+  const totalRetail = sumBy(rowsRetail, "count");
+  const totalAlloc = sumBy(rowsTL, "alloc100") + sumBy(rowsTL, "alloc50");
+  const totalVna = sumBy(rowsTL, "vna100") + sumBy(rowsTL, "vna50");
+  const fullPay = sumBy(rowsRetail.filter(r => r.paymentType === "Full Payment"), "count");
+  const inHouse = sumBy(rowsRetail.filter(r => r.paymentType === "In House"), "count");
+  return { totalRetail, totalAlloc, totalVna, penetration: pctStr(inHouse, fullPay) };
 }
 
 function renderKpiCard(c){
-  if(c.kind==='pct'){
-    return `<div class="kpi pct">
-      <div class="lbl">${c.label}</div>
-      <div class="val pctval">${c.val}</div>
-    </div>`;
+  if(c.kind === "pct"){
+    return `<div class="kpi pct"><div class="lbl">${escHtml(c.label)}</div><div class="val pctval">${escHtml(c.val)}</div></div>`;
   }
-  if(c.kind==='funnel'){
+  if(c.kind === "funnel"){
     return `<div class="kpi funnelcard">
       <div class="bar-accent" style="background:${c.color}"></div>
-      <div class="lbl">${c.label}</div>
+      <div class="lbl">${escHtml(c.label)}</div>
       <div class="funnel-row">
-        ${c.stages.map((s,i)=>{
-          let arrow = '';
-          if(i>0){
-            const prev = c.stages[i-1].val;
-            const p = prev>0 ? ((s.val/prev)*100).toFixed(0) : '0';
+        ${c.stages.map((s, i) => {
+          let arrow = "";
+          if(i > 0){
+            const prev = c.stages[i - 1].val;
+            const p = prev > 0 ? ((s.val / prev) * 100).toFixed(0) : "0";
             arrow = `<div class="funnel-arrow">&rarr;<span>${p}%</span></div>`;
           }
-          return `${arrow}<div class="funnel-stage"><div class="fval">${s.val}</div><div class="fname">${s.name}</div></div>`;
-        }).join('')}
+          return `${arrow}<div class="funnel-stage"><div class="fval">${s.val}</div><div class="fname">${escHtml(s.name)}</div></div>`;
+        }).join("")}
       </div>
     </div>`;
   }
   return `<div class="kpi">
     <div class="bar-accent" style="background:${c.color}"></div>
-    <div class="lbl">${c.label}</div>
-    <div class="val">${c.val}</div>
-    ${c.sub?`<div class="sub">${c.sub}</div>`:''}
+    <div class="lbl">${escHtml(c.label)}</div>
+    <div class="val">${escHtml(c.val)}</div>
+    ${c.sub ? `<div class="sub">${escHtml(c.sub)}</div>` : ""}
   </div>`;
 }
 
-function renderHierarchy(rowset){
-  const table = document.getElementById('hierTable');
-  const teamsToShow = state.tab==='overview' ? TEAM_ORDER : [state.tab];
-  const metricCols = state.tab==='overview' ? ['total'] : TEAMS[state.tab].metrics;
-  const colLabels = state.tab==='overview' ? ['Total activity'] : TEAMS[state.tab].metrics.map(m=>TEAMS[state.tab].metricLabels[m]);
-  table.querySelector('thead').innerHTML = `<tr><th>Reporting chain</th>${colLabels.map(l=>`<th style="text-align:right">${l}</th>`).join('')}</tr>`;
+function renderKPIs(){
+  const kpiRow = document.getElementById("kpiRow");
+  const cards = [];
 
-  const tree = {};
-  rowset.filter(r=>teamsToShow.includes(r.team)).forEach(r=>{
-    tree[r.bm] = tree[r.bm] || {};
-    tree[r.bm][r.tl] = tree[r.bm][r.tl] || {};
-    tree[r.bm][r.tl][r.exec] = tree[r.bm][r.tl][r.exec] || {};
-    const t = TEAMS[r.team];
-    t.metrics.forEach(m=>{
-      tree[r.bm][r.tl][r.exec][m] = (tree[r.bm][r.tl][r.exec][m]||0) + (r[m]||0);
+  if(state.tab === "overview"){
+    ["sales", "crm", "accessories", "finance", "warranty"].forEach(tk => {
+      const t = TEAMS[tk];
+      if(tk === "sales"){
+        const rows = periodChainRows("sales");
+        cards.push({
+          kind: "funnel", label: "Sales funnel", color: t.color,
+          stages: [
+            { name: "Enquiry", val: sumBy(rows, "enquiry") },
+            { name: "Test drive", val: sumBy(rows, "testDrive") },
+            { name: "Bookings", val: sumBy(rows, "bookings") },
+            { name: "Retail", val: sumBy(rows, "retail") },
+          ]
+        });
+      } else if(tk === "finance"){
+        const snap = financeSnapshot(periodFinanceRetail(), periodFinanceTL());
+        cards.push({
+          kind: "stat", label: "Finance - retail", val: snap.totalRetail, color: t.color,
+          sub: `Allocation ${snap.totalAlloc} · VNA ${snap.totalVna} · In-House % ${snap.penetration}`
+        });
+      } else {
+        const rows = periodChainRows(tk);
+        cards.push({
+          kind: "stat", label: t.label, val: sumBy(rows, t.metric), color: t.color,
+          sub: `${new Set(rows.map(r => r.exec)).size} active execs`
+        });
+      }
     });
-  });
-
-  function metricVal(obj, col){
-    if(col==='total') return Object.values(obj).reduce((s,v)=>s+(typeof v==='number'?v:0),0);
-    return obj[col]||0;
+  } else if(state.tab === "sales"){
+    const rows = periodChainRows("sales");
+    const t = TEAMS.sales;
+    const enq = sumBy(rows, "enquiry"), td = sumBy(rows, "testDrive"), bk = sumBy(rows, "bookings"), rt = sumBy(rows, "retail");
+    cards.push({ kind: "stat", label: "Enquiry", val: enq, color: t.color });
+    cards.push({ kind: "pct",  label: "Enquiry → Test drive", val: pctStr(td, enq) });
+    cards.push({ kind: "stat", label: "Test drive", val: td, color: t.color });
+    cards.push({ kind: "pct",  label: "Test drive → Booking", val: pctStr(bk, td) });
+    cards.push({ kind: "stat", label: "Bookings", val: bk, color: t.color });
+    cards.push({ kind: "pct",  label: "Booking → Retail", val: pctStr(rt, bk) });
+    cards.push({ kind: "stat", label: "Retail", val: rt, color: t.color });
+  } else if(state.tab === "finance"){
+    const t = TEAMS.finance;
+    const snap = financeSnapshot(periodFinanceRetail(), periodFinanceTL());
+    cards.push({ kind: "stat", label: "Total retail", val: snap.totalRetail, color: t.color });
+    cards.push({ kind: "stat", label: "Total allocation", val: snap.totalAlloc, color: t.color });
+    cards.push({ kind: "stat", label: "Total VNA", val: snap.totalVna, color: t.color });
+    cards.push({ kind: "stat", label: "In-house / Full pay", val: snap.penetration, color: t.color });
+  } else {
+    const t = TEAMS[state.tab];
+    const rows = periodChainRows(state.tab);
+    cards.push({ kind: "stat", label: t.metricLabel, val: sumBy(rows, t.metric), color: t.color });
+    cards.push({ kind: "stat", label: "Active executives", val: new Set(rows.map(r => r.exec)).size, color: "#8891A0" });
+    cards.push({ kind: "stat", label: "Active team leaders", val: new Set(rows.map(r => r.tl)).size, color: "#8891A0" });
   }
-  function sumChildren(children, col){
-    let s=0;
-    Object.values(children).forEach(c=> s += metricVal(c, col));
-    return s;
-  }
 
-  let html='';
-  Object.keys(tree).sort().forEach(bm=>{
-    const tls = tree[bm];
-    const bmCols = metricCols.map(col=>{
-      let s=0;
-      Object.values(tls).forEach(execs=> s+= sumChildren(execs,col));
-      return s;
-    });
-    html += `<tr class="lvl0"><td><span class="caret">&#9656;</span>${bm}</td>${bmCols.map(v=>`<td class="tval">${v}</td>`).join('')}</tr>`;
-    Object.keys(tls).sort().forEach(tl=>{
-      const execs = tls[tl];
-      const tlCols = metricCols.map(col=> sumChildren(execs,col));
-      html += `<tr class="lvl1"><td>${tl}</td>${tlCols.map(v=>`<td class="tval">${v}</td>`).join('')}</tr>`;
-      Object.keys(execs).sort().forEach(ex=>{
-        const exCols = metricCols.map(col=> metricVal(execs[ex], col));
-        html += `<tr class="lvl2"><td>${ex}</td>${exCols.map(v=>`<td class="tval">${v}</td>`).join('')}</tr>`;
-      });
-    });
-  });
-  table.querySelector('tbody').innerHTML = html || '<tr><td colspan="5" style="color:var(--muted);padding:16px 8px;">No data for this selection</td></tr>';
+  kpiRow.innerHTML = cards.map(renderKpiCard).join("");
 }
 
-function renderTrend(){
-  const ctx = document.getElementById('trendChart');
-  const days = Array.from(new Set(filteredRows().map(r=>r.date))).sort().slice(-14);
-  const teamsToPlot = state.tab==='overview' ? TEAM_ORDER : [state.tab];
-  document.getElementById('chartTitle').textContent = state.tab==='overview' ? 'Team activity, last 14 days' : `${TEAMS[state.tab].label} trend, last 14 days`;
-  const datasets = teamsToPlot.map(tk=>{
+function renderHierarchyPanel(container, team, metricKeys, metricLabels){
+  const rows = periodChainRows(team);
+  const teamLabel = TEAMS[team].label;
+
+  const tree = {};
+  rows.forEach(r => {
+    const bm = r.bm || "Unassigned";
+    const tl = r.tl || "Unassigned";
+    const exKey = state.branch === "All branches" ? `${r.exec}|||${r.branch}` : r.exec;
+    tree[bm] = tree[bm] || {};
+    tree[bm][tl] = tree[bm][tl] || {};
+    if(!tree[bm][tl][exKey]){
+      tree[bm][tl][exKey] = { name: r.exec || "Unassigned", branch: r.branch || "" };
+    }
+    metricKeys.forEach(m => {
+      tree[bm][tl][exKey][m] = (tree[bm][tl][exKey][m] || 0) + (Number(r[m]) || 0);
+    });
+  });
+
+  function sumExecs(execMap, col){
+    return Object.values(execMap).reduce((s, obj) => s + (obj[col] || 0), 0);
+  }
+
+  let body = "";
+  const grandTotals = metricKeys.map(() => 0);
+
+  Object.keys(tree).sort((a, b) => a.localeCompare(b)).forEach(bm => {
+    const tls = tree[bm];
+    const bmKey = `${team}::${bm}`;
+    const bmCollapsed = state.collapsedBMs.has(bmKey);
+    const bmCols = metricKeys.map((col, idx) => {
+      const s = Object.values(tls).reduce((acc, execMap) => acc + sumExecs(execMap, col), 0);
+      grandTotals[idx] += s;
+      return s;
+    });
+
+    body += `<tr class="lvl0 clickable" data-toggle-bm="${escHtml(bmKey)}">
+      <td><span class="caret">${bmCollapsed ? "&#9656;" : "&#9662;"}</span>${escHtml(bm)}</td>
+      ${bmCols.map(v => `<td class="tval">${v}</td>`).join("")}
+    </tr>`;
+
+    if(!bmCollapsed){
+      Object.keys(tls).sort((a, b) => a.localeCompare(b)).forEach(tl => {
+        const execMap = tls[tl];
+        const tlKey = `${team}::${bm}::${tl}`;
+        const tlCollapsed = state.collapsedTLs.has(tlKey);
+        const tlCols = metricKeys.map(col => sumExecs(execMap, col));
+
+        body += `<tr class="lvl1 clickable" data-toggle-tl="${escHtml(tlKey)}">
+          <td><span class="caret">${tlCollapsed ? "&#9656;" : "&#9662;"}</span>${escHtml(tl)}</td>
+          ${tlCols.map(v => `<td class="tval">${v}</td>`).join("")}
+        </tr>`;
+
+        if(!tlCollapsed){
+          Object.values(execMap)
+            .sort((a, b) => a.name.localeCompare(b.name) || a.branch.localeCompare(b.branch))
+            .forEach(exObj => {
+              const exCols = metricKeys.map(col => exObj[col] || 0);
+              const branchPill = state.branch === "All branches" && exObj.branch
+                ? `<span class="branch-tag">${escHtml(exObj.branch)}</span>` : "";
+              body += `<tr class="lvl2">
+                <td>${escHtml(exObj.name)}${branchPill}</td>
+                ${exCols.map(v => `<td class="tval">${v}</td>`).join("")}
+              </tr>`;
+            });
+        }
+      });
+    }
+  });
+
+  if(body){
+    body += `<tr class="totalrow"><td>Total</td>${grandTotals.map(v => `<td class="tval">${v}</td>`).join("")}</tr>`;
+  } else {
+    body = `<tr><td colspan="${metricKeys.length + 1}" class="empty">No ${escHtml(teamLabel.toLowerCase())} entries for this period &amp; branch.</td></tr>`;
+  }
+
+  container.innerHTML = `
+    <div class="panel-head">
+      <h3>${escHtml(teamLabel)} reporting chain &mdash; BM &rarr; TL &rarr; Executive</h3>
+      <div class="grp">
+        <button type="button" class="btn sm" id="expandAllBtn">Expand all</button>
+        <button type="button" class="btn sm" id="collapseAllBtn">Collapse</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Reporting chain</th>
+          ${metricLabels.map(l => `<th style="text-align:right">${escHtml(l)}</th>`).join("")}
+        </tr>
+      </thead>
+      <tbody>${body}</tbody>
+    </table>`;
+
+  container.querySelectorAll("[data-toggle-bm]").forEach(row => {
+    row.addEventListener("click", () => {
+      const k = row.dataset.toggleBm;
+      if(state.collapsedBMs.has(k)) state.collapsedBMs.delete(k);
+      else state.collapsedBMs.add(k);
+      renderHierarchyPanel(container, team, metricKeys, metricLabels);
+    });
+  });
+
+  container.querySelectorAll("[data-toggle-tl]").forEach(row => {
+    row.addEventListener("click", () => {
+      const k = row.dataset.toggleTl;
+      if(state.collapsedTLs.has(k)) state.collapsedTLs.delete(k);
+      else state.collapsedTLs.add(k);
+      renderHierarchyPanel(container, team, metricKeys, metricLabels);
+    });
+  });
+
+  const expBtn = container.querySelector("#expandAllBtn");
+  const colBtn = container.querySelector("#collapseAllBtn");
+  if(expBtn){
+    expBtn.addEventListener("click", () => {
+      state.collapsedBMs.clear();
+      state.collapsedTLs.clear();
+      renderHierarchyPanel(container, team, metricKeys, metricLabels);
+    });
+  }
+  if(colBtn){
+    colBtn.addEventListener("click", () => {
+      Object.keys(tree).forEach(bm => {
+        Object.keys(tree[bm]).forEach(tl => state.collapsedTLs.add(`${team}::${bm}::${tl}`));
+      });
+      renderHierarchyPanel(container, team, metricKeys, metricLabels);
+    });
+  }
+}
+
+function buildFinanceRetailTable(rows){
+  if(!rows.length){
+    return `<h3>Retail by branch code</h3><div class="empty">No finance retail entries recorded for this selection.</div>`;
+  }
+  const fullPayTotal = sumBy(rows.filter(r => r.paymentType === "Full Payment"), "count");
+  const colTotals = BRANCH_CODES.map(() => 0);
+  let grandTotal = 0;
+
+  let body = "";
+  PAYMENT_TYPES.forEach(pt => {
+    const ptRows = rows.filter(r => r.paymentType === pt);
+    const cols = BRANCH_CODES.map((bc, i) => {
+      const c = sumBy(ptRows.filter(r => r.branchCode === bc), "count");
+      colTotals[i] += c;
+      return c;
+    });
+    const total = cols.reduce((s, v) => s + v, 0);
+    grandTotal += total;
+    const pct = pt === "In House" ? pctStr(total, fullPayTotal) : "";
+    body += `<tr class="lvl0"><td>${escHtml(pt)}</td>${cols.map(v => `<td class="tval">${v}</td>`).join("")}<td class="tval">${total}</td><td class="tval pctcell">${pct}</td></tr>`;
+  });
+  body += `<tr class="totalrow"><td>Total</td>${colTotals.map(v => `<td class="tval">${v}</td>`).join("")}<td class="tval">${grandTotal}</td><td class="tval"></td></tr>`;
+
+  return `<h3>Retail by branch code</h3>
+    <table>
+      <thead><tr><th>Payment type</th>${BRANCH_CODES.map(b => `<th style="text-align:right">${escHtml(b)}</th>`).join("")}<th style="text-align:right">Total</th><th style="text-align:right">%</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table>`;
+}
+
+function buildFinanceTLTable(rows){
+  if(!rows.length){
+    return `<h3>Team leader &mdash; retail &amp; allocation</h3><div class="empty">No finance TL entries recorded for this selection.</div>`;
+  }
+  const groups = {};
+  rows.forEach(r => {
+    const k = r.tl || "Unassigned";
+    groups[k] = groups[k] || [];
+    groups[k].push(r);
+  });
+  const totals = { retail: 0, alloc100: 0, alloc50: 0, total: 0, vna100: 0, vna50: 0, totalWithVna: 0, retAlloVna: 0 };
+  let body = "";
+  Object.keys(groups).sort((a, b) => a.localeCompare(b)).forEach(tl => {
+    const g = groups[tl];
+    const sums = {
+      retail: sumBy(g, "retail"),
+      alloc100: sumBy(g, "alloc100"),
+      alloc50: sumBy(g, "alloc50"),
+      vna100: sumBy(g, "vna100"),
+      vna50: sumBy(g, "vna50"),
+    };
+    sums.total = sums.retail + sums.alloc100 + sums.alloc50;
+    sums.totalWithVna = sums.total + sums.vna100 + sums.vna50;
+    sums.retAlloVna = sums.retail + sums.alloc100 + sums.vna100;
+    Object.keys(totals).forEach(k => { totals[k] += sums[k]; });
+    body += `<tr class="lvl0">
+      <td>${escHtml(tl)}</td>
+      <td class="tval">${sums.retail}</td>
+      <td class="tval">${sums.alloc100}</td>
+      <td class="tval">${sums.alloc50}</td>
+      <td class="tval">${sums.total}</td>
+      <td class="tval">${sums.vna100}</td>
+      <td class="tval">${sums.vna50}</td>
+      <td class="tval">${sums.totalWithVna}</td>
+      <td class="tval">${sums.retAlloVna}</td>
+    </tr>`;
+  });
+  body += `<tr class="totalrow">
+    <td>Total</td>
+    <td class="tval">${totals.retail}</td>
+    <td class="tval">${totals.alloc100}</td>
+    <td class="tval">${totals.alloc50}</td>
+    <td class="tval">${totals.total}</td>
+    <td class="tval">${totals.vna100}</td>
+    <td class="tval">${totals.vna50}</td>
+    <td class="tval">${totals.totalWithVna}</td>
+    <td class="tval">${totals.retAlloVna}</td>
+  </tr>`;
+
+  return `<h3>Team leader &mdash; retail &amp; allocation</h3>
+    <table>
+      <thead><tr>
+        <th>Team leader</th>
+        <th style="text-align:right">Retail</th>
+        <th style="text-align:right">Alloc 100%</th>
+        <th style="text-align:right">Alloc 50%/Next</th>
+        <th style="text-align:right">Total</th>
+        <th style="text-align:right">VNA 100%</th>
+        <th style="text-align:right">VNA 50%</th>
+        <th style="text-align:right">Total w/ VNA</th>
+        <th style="text-align:right">Ret+Allo+VNA</th>
+      </tr></thead>
+      <tbody>${body}</tbody>
+    </table>`;
+}
+
+function destroyTrendChart(){
+  if(trendChartInst){
+    trendChartInst.destroy();
+    trendChartInst = null;
+  }
+}
+
+function renderTrend(container){
+  destroyTrendChart();
+  const isOverview = state.tab === "overview";
+  const teamsToPlot = isOverview ? ["sales", "crm", "accessories", "warranty"] : [state.tab];
+  const title = isOverview
+    ? "Team activity trend (14 active days)"
+    : `${TEAMS[state.tab].label} trend (14 active days)`;
+
+  const allDaysSet = new Set();
+  teamsToPlot.forEach(tk => {
+    chainRowsFor(tk).forEach(r => { if(isValidISODate(r.date)) allDaysSet.add(r.date); });
+  });
+  const sortedDays = Array.from(allDaysSet).sort();
+  // Prefer window ending at state.anchor if data exists up to anchor; else latest 14 days
+  const upToAnchor = sortedDays.filter(d => d <= state.anchor);
+  const daysWindow = (upToAnchor.length ? upToAnchor : sortedDays).slice(-14);
+
+  if(!daysWindow.length){
+    container.innerHTML = `<div class="panel-head"><h3>${escHtml(title)}</h3></div><div class="empty">No historical points yet to plot.</div>`;
+    return;
+  }
+
+  if(typeof Chart === "undefined"){
+    container.innerHTML = `<div class="panel-head"><h3>${escHtml(title)}</h3></div><div class="empty">Chart library unavailable offline.</div>`;
+    return;
+  }
+
+  container.innerHTML = `<div class="panel-head"><h3>${escHtml(title)}</h3></div><div style="position:relative;height:250px;"><canvas id="trendChart"></canvas></div>`;
+  const ctx = document.getElementById("trendChart");
+
+  const datasets = teamsToPlot.map(tk => {
     const t = TEAMS[tk];
+    const metricFn = tk === "sales"
+      ? r => (r.enquiry || 0) + (r.testDrive || 0) + (r.bookings || 0) + (r.retail || 0)
+      : r => r[t.metric] || 0;
+    const rows = chainRowsFor(tk);
     return {
       label: t.label,
-      data: days.map(d=>{
-        const dayRows = filteredRows().filter(r=>r.date===d && r.team===tk);
-        return t.metrics.reduce((s,m)=> s + dayRows.reduce((ss,r)=>ss+(r[m]||0),0), 0);
-      }),
-      borderColor: t.color, backgroundColor: t.color+'33', tension:.3, fill:false, borderWidth:2, pointRadius:2,
+      data: daysWindow.map(d => rows.filter(r => r.date === d).reduce((s, r) => s + metricFn(r), 0)),
+      borderColor: t.color,
+      backgroundColor: t.color + "33",
+      tension: 0.3,
+      fill: false,
+      borderWidth: 2,
+      pointRadius: 3,
+      pointHoverRadius: 5,
     };
   });
-  if(trendChartInst) trendChartInst.destroy();
+
   trendChartInst = new Chart(ctx, {
-    type:'line',
-    data:{labels:days.map(d=>d.slice(5)), datasets},
-    options:{
-      responsive:true, maintainAspectRatio:false,
-      scales:{
-        x:{ticks:{color:'#8891A0',font:{size:10}}, grid:{color:'#2A3441'}},
-        y:{ticks:{color:'#8891A0',font:{size:10}}, grid:{color:'#2A3441'}, beginAtZero:true}
+    type: "line",
+    data: { labels: daysWindow.map(d => d.slice(5)), datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      scales: {
+        x: { ticks: { color: "#8891A0", font: { size: 10 } }, grid: { color: "#2A3441" } },
+        y: { ticks: { color: "#8891A0", font: { size: 10 } }, grid: { color: "#2A3441" }, beginAtZero: true }
       },
-      plugins:{legend:{display:false}}
+      plugins: {
+        legend: {
+          display: isOverview,
+          position: "bottom",
+          labels: { color: "#C6CBD3", boxWidth: 10, usePointStyle: true, font: { size: 11 } }
+        }
+      }
     }
   });
 }
 
+/* =========================================================================
+   DAILY GAUGE STRIP & DAY BREAKDOWN MODAL
+========================================================================= */
 function dayTotal(dateStr){
-  const dayRows = filteredRows().filter(r=>r.date===dateStr);
-  let total=0;
-  TEAM_ORDER.forEach(tk=> TEAMS[tk].metrics.forEach(m=> dayRows.forEach(r=>{ if(r.team===tk) total+=(r[m]||0); })));
+  let total = 0;
+  ["sales", "crm", "accessories", "warranty"].forEach(tk => {
+    const t = TEAMS[tk];
+    chainRowsFor(tk).filter(r => r.date === dateStr).forEach(r => {
+      total += tk === "sales"
+        ? (r.enquiry || 0) + (r.testDrive || 0) + (r.bookings || 0) + (r.retail || 0)
+        : (r[t.metric] || 0);
+    });
+  });
+  // Only add dealership-wide Finance totals when viewing All branches
+  if(state.branch === "All branches"){
+    total += sumBy(data.financeRetail.filter(r => r.date === dateStr), "count");
+    total += sumBy(data.financeTL.filter(r => r.date === dateStr), "retail");
+  }
   return total;
 }
 
 function gaugeSVG(pct, color){
-  const r=22, c=2*Math.PI*r;
-  const off = c*(1-Math.min(pct,1));
-  return `<svg width="52" height="52" viewBox="0 0 52 52">
-    <circle cx="26" cy="26" r="${r}" fill="none" stroke="#2A3441" stroke-width="5"/>
-    <circle cx="26" cy="26" r="${r}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"
-      stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 26 26)"/>
+  const r = 21, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(pct, 1)));
+  return `<svg width="50" height="50" viewBox="0 0 50 50">
+    <circle cx="25" cy="25" r="${r}" fill="none" stroke="#2A3441" stroke-width="5"/>
+    <circle cx="25" cy="25" r="${r}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"
+      stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 25 25)"/>
   </svg>`;
 }
 
 function renderGaugeStrip(){
-  const strip = document.getElementById('gaugeStrip');
-  const allDays = Array.from(new Set(filteredRows().map(r=>r.date))).sort().slice(-14);
-  const totals = allDays.map(d=>dayTotal(d));
+  const strip = document.getElementById("gaugeStrip");
+  const scopeNote = document.getElementById("gaugeScopeNote");
+  const daySet = new Set();
+  ["sales", "crm", "accessories", "warranty"].forEach(tk => {
+    chainRowsFor(tk).forEach(r => { if(isValidISODate(r.date)) daySet.add(r.date); });
+  });
+  if(state.branch === "All branches"){
+    data.financeRetail.forEach(r => { if(isValidISODate(r.date)) daySet.add(r.date); });
+    data.financeTL.forEach(r => { if(isValidISODate(r.date)) daySet.add(r.date); });
+  }
+
+  const allDays = Array.from(daySet).sort().slice(-14);
+  scopeNote.textContent = state.branch === "All branches"
+    ? "All teams · last 14 active days"
+    : `${state.branch} · last 14 active days`;
+
+  if(!allDays.length){
+    strip.innerHTML = `<div class="empty" style="width:100%;padding:20px;">No daily activity recorded yet for this branch.</div>`;
+    return;
+  }
+
+  const totals = allDays.map(d => dayTotal(d));
   const max = Math.max(1, ...totals);
-  strip.innerHTML = allDays.map((d,i)=>{
-    const dt = new Date(d+'T00:00:00');
-    const pct = totals[i]/max;
-    return `<div class="gauge" data-date="${d}">
-      <div class="dow">${dt.toLocaleDateString('en-IN',{weekday:'short'})}</div>
-      ${gaugeSVG(pct, '#FF8A3D')}
+
+  strip.innerHTML = allDays.map((d, i) => {
+    const dt = new Date(d + "T00:00:00");
+    const pct = totals[i] / max;
+    const isSel = d === state.anchor;
+    return `<div class="gauge ${isSel ? "selected" : ""}" data-date="${d}" title="${d}: activity score ${totals[i]}">
+      <div class="dow">${dt.toLocaleDateString("en-IN", { weekday: "short" })}</div>
+      ${gaugeSVG(pct, isSel ? "#35D0B0" : "#FF8A3D")}
       <div class="dnum">${dt.getDate()}</div>
+      <div class="dmon">${dt.toLocaleDateString("en-IN", { month: "short" })}</div>
     </div>`;
-  }).join('');
-  strip.querySelectorAll('.gauge').forEach(el=>{
-    el.addEventListener('click', ()=> openDayModal(el.dataset.date));
+  }).join("");
+
+  strip.querySelectorAll(".gauge").forEach(el => {
+    el.addEventListener("click", () => openDayModal(el.dataset.date));
   });
 }
 
-function buildTeamTable(tk, teamRows){
-  const t = TEAMS[tk];
-  const isSales = tk === 'sales';
-  const metricKeys = isSales ? ['enquiry','testDrive','bookings','retail'] : t.metrics;
-  const headerCells = isSales
-    ? ['Enquiry','%','Test drive','%','Bookings','%','Retail']
-    : metricKeys.map(m=>t.metricLabels[m]);
+function buildChainModalTable(team, teamRows){
+  const t = TEAMS[team];
+  const isSales = team === "sales";
+  const metricKeys = isSales ? ["enquiry", "testDrive", "bookings", "retail"] : [t.metric];
+  const headerCells = isSales ? ["Enquiry", "%", "Test drive", "%", "Bookings", "%", "Retail"] : [t.metricLabel];
 
-  const groups = {};
-  teamRows.forEach(r=>{
-    groups[r.tl] = groups[r.tl] || [];
-    groups[r.tl].push(r);
-  });
-
-  function pct(num, den){ return den>0 ? Math.round((num/den)*100)+'%' : '0%'; }
-
-  function rowCells(vals){
-    if(!isSales) return vals.map(v=>`<td class="tval">${v}</td>`).join('');
-    const [enq,td,bk,rt] = vals;
-    return `<td class="tval">${enq}</td><td class="tval pctcell">${pct(td,enq)}</td>`
-      + `<td class="tval">${td}</td><td class="tval pctcell">${pct(bk,td)}</td>`
-      + `<td class="tval">${bk}</td><td class="tval pctcell">${pct(rt,bk)}</td>`
-      + `<td class="tval">${rt}</td>`;
+  function pct(n, d){ return d > 0 ? Math.round((n / d) * 100) + "%" : "0%"; }
+  function cells(vals){
+    if(!isSales) return vals.map(v => `<td class="tval">${v}</td>`).join("");
+    const [enq, td, bk, rt] = vals;
+    return `<td class="tval">${enq}</td><td class="tval pctcell">${pct(td, enq)}</td>` +
+           `<td class="tval">${td}</td><td class="tval pctcell">${pct(bk, td)}</td>` +
+           `<td class="tval">${bk}</td><td class="tval pctcell">${pct(rt, bk)}</td>` +
+           `<td class="tval">${rt}</td>`;
   }
 
-  let rowsHtml = '';
+  // Group by TL, then aggregate by Exec + Branch
+  const groups = {};
+  teamRows.forEach(r => {
+    const tl = r.tl || "Unassigned";
+    groups[tl] = groups[tl] || {};
+    const exKey = `${r.exec || "Unassigned"}|||${r.branch || ""}`;
+    if(!groups[tl][exKey]){
+      groups[tl][exKey] = { exec: r.exec || "Unassigned", branch: r.branch || "" };
+    }
+    metricKeys.forEach(m => {
+      groups[tl][exKey][m] = (groups[tl][exKey][m] || 0) + (Number(r[m]) || 0);
+    });
+  });
+
+  let rowsHtml = "";
   let idx = 0;
-  Object.keys(groups).sort().forEach(tl=>{
-    const execs = groups[tl];
-    const sums = metricKeys.map(m => execs.reduce((s,r)=>s+(r[m]||0),0));
-    const tlId = tk+'_tl_'+(idx++);
-    rowsHtml += `<tr class="tl-row" data-tl="${tlId}"><td><span class="caret">&#9656;</span>${tl}</td>${rowCells(sums)}</tr>`;
-    execs.forEach(r=>{
-      const vals = metricKeys.map(m=>r[m]||0);
-      rowsHtml += `<tr class="exec-row" data-parent="${tlId}" style="display:none;"><td class="indent">${r.exec}</td>${rowCells(vals)}</tr>`;
+  Object.keys(groups).sort((a, b) => a.localeCompare(b)).forEach(tl => {
+    const execObjs = Object.values(groups[tl]).sort((a, b) => a.exec.localeCompare(b.exec));
+    const sums = metricKeys.map(m => execObjs.reduce((s, o) => s + (o[m] || 0), 0));
+    const tlId = `${team}_tl_${idx++}`;
+    rowsHtml += `<tr class="tl-row" data-tl="${tlId}"><td><span class="caret">&#9656;</span>${escHtml(tl)}</td>${cells(sums)}</tr>`;
+    execObjs.forEach(o => {
+      const vals = metricKeys.map(m => o[m] || 0);
+      const bTag = state.branch === "All branches" && o.branch ? `<span class="branch-tag">${escHtml(o.branch)}</span>` : "";
+      rowsHtml += `<tr class="exec-row" data-parent="${tlId}" style="display:none;"><td class="indent">${escHtml(o.exec)}${bTag}</td>${cells(vals)}</tr>`;
     });
   });
 
   return `<table class="modal-metric-table">
-    <thead><tr><th>Team leader</th>${headerCells.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+    <thead><tr><th>Team leader</th>${headerCells.map(h => `<th>${escHtml(h)}</th>`).join("")}</tr></thead>
     <tbody>${rowsHtml}</tbody>
   </table>`;
 }
 
 function openDayModal(dateStr){
-  const dayRows = filteredRows().filter(r=>r.date===dateStr);
-  const dt = new Date(dateStr+'T00:00:00');
-  document.getElementById('modalDate').textContent = dt.toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
-  document.getElementById('modalSub').textContent = state.branch==='All branches' ? 'All branches' : state.branch;
-  let html='';
-  TEAM_ORDER.forEach(tk=>{
+  if(!isValidISODate(dateStr)) return;
+  const dt = new Date(dateStr + "T00:00:00");
+  document.getElementById("modalDate").textContent = dt.toLocaleDateString("en-IN", {
+    weekday: "long", day: "2-digit", month: "long", year: "numeric"
+  });
+  document.getElementById("modalSub").textContent = state.branch === "All branches" ? "All branches" : state.branch;
+
+  let html = "";
+  ["sales", "crm", "accessories", "warranty"].forEach(tk => {
     const t = TEAMS[tk];
-    const teamRows = dayRows.filter(r=>r.team===tk);
-    if(teamRows.length===0) return;
-    const totals = sumMetrics(teamRows, t.metrics);
+    const teamRows = chainRowsFor(tk).filter(r => r.date === dateStr);
+    if(!teamRows.length) return;
+    const totalsSub = tk === "sales"
+      ? `Enquiry ${sumBy(teamRows, "enquiry")} · Test drive ${sumBy(teamRows, "testDrive")} · Bookings ${sumBy(teamRows, "bookings")} · Retail ${sumBy(teamRows, "retail")}`
+      : `${t.metricLabel} ${sumBy(teamRows, t.metric)}`;
     html += `<div class="modal-team">
-      <div class="mt-head"><span class="dot" style="background:${t.color}"></span><b>${t.label}</b></div>
-      <div class="mt-metrics">${t.metrics.map(m=>`<div>${totals[m]}<span>${t.metricLabels[m]}</span></div>`).join('')}</div>
-      ${buildTeamTable(tk, teamRows)}
+      <div class="mt-head"><span class="dot" style="background:${t.color}"></span><b>${escHtml(t.label)}</b></div>
+      <div class="mt-metrics"><div>${escHtml(totalsSub)}</div></div>
+      ${buildChainModalTable(tk, teamRows)}
     </div>`;
   });
-  document.getElementById('modalBody').innerHTML = html || '<div class="empty">No rows recorded for this date.</div>';
-  document.getElementById('modalOverlay').classList.add('show');
 
-  document.querySelectorAll('#modalBody .tl-row').forEach(row=>{
-    row.addEventListener('click', ()=>{
+  const fRetail = data.financeRetail.filter(r => r.date === dateStr);
+  const fTL = data.financeTL.filter(r => r.date === dateStr);
+  if(fRetail.length || fTL.length){
+    const finNote = state.branch === "All branches" ? "" : `<span class="branch-tag">Dealership-wide</span>`;
+    html += `<div class="modal-team">
+      <div class="mt-head"><span class="dot" style="background:${TEAMS.finance.color}"></span><b>Finance</b>${finNote}</div>
+      ${buildFinanceRetailTable(fRetail)}
+      <div style="height:12px;"></div>
+      ${buildFinanceTLTable(fTL)}
+    </div>`;
+  }
+
+  document.getElementById("modalBody").innerHTML = html || `<div class="empty">No rows recorded for this date.</div>`;
+  document.getElementById("modalOverlay").classList.add("show");
+
+  document.querySelectorAll("#modalBody .tl-row").forEach(row => {
+    row.addEventListener("click", () => {
       const id = row.dataset.tl;
-      const expanded = row.classList.toggle('expanded');
-      document.querySelectorAll(`#modalBody .exec-row[data-parent="${id}"]`).forEach(er=>{
-        er.style.display = expanded ? 'table-row' : 'none';
+      const expanded = row.classList.toggle("expanded");
+      document.querySelectorAll(`#modalBody .exec-row[data-parent="${id}"]`).forEach(er => {
+        er.style.display = expanded ? "table-row" : "none";
       });
-      const caret = row.querySelector('.caret');
-      if(caret) caret.innerHTML = expanded ? '&#9662;' : '&#9656;';
+      const caret = row.querySelector(".caret");
+      if(caret) caret.innerHTML = expanded ? "&#9662;" : "&#9656;";
     });
   });
 }
 
-document.getElementById('modalClose').addEventListener('click', ()=> document.getElementById('modalOverlay').classList.remove('show'));
-document.getElementById('modalOverlay').addEventListener('click', (e)=>{ if(e.target.id==='modalOverlay') e.currentTarget.classList.remove('show'); });
-
-document.getElementById('branchSel').addEventListener('change', e=>{ state.branch = e.target.value; render(); });
-document.getElementById('prevBtn').addEventListener('click', ()=> shiftAnchor(-1));
-document.getElementById('nextBtn').addEventListener('click', ()=> shiftAnchor(1));
-document.querySelectorAll('#periodSeg button').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    state.period = btn.dataset.p;
-    document.querySelectorAll('#periodSeg button').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    render();
-  });
-});
-
-function render(){
+function renderDashboard(){
   buildTabs();
-  document.getElementById('rangeLabel').textContent = fmtRangeLabel();
-  const rowset = periodRowsFor(state.period, state.anchor);
-  renderKPIs(rowset);
-  renderHierarchy(rowset);
-  renderTrend();
+  document.getElementById("rangeLabel").textContent = fmtRangeLabel();
+  renderKPIs();
+
+  const left = document.getElementById("panelLeft");
+  const right = document.getElementById("panelRight");
+  const mainGrid = document.getElementById("mainGrid");
+
+  if(state.tab === "finance"){
+    destroyTrendChart();
+    mainGrid.classList.add("equal");
+    left.innerHTML = `<div class="note">Finance branch codes (402 / 512 / 103 / CPO) are tracked dealership-wide and are independent of the Branch filter above.</div>`
+      + buildFinanceRetailTable(periodFinanceRetail());
+    right.innerHTML = buildFinanceTLTable(periodFinanceTL());
+  } else {
+    mainGrid.classList.remove("equal");
+    const team = state.tab === "overview" ? "sales" : state.tab;
+    const t = TEAMS[team];
+    const metricKeys = team === "sales" ? ["enquiry", "testDrive", "bookings", "retail"] : [t.metric];
+    const metricLabels = team === "sales" ? ["Enquiry", "Test drive", "Bookings", "Retail"] : [t.metricLabel];
+    renderHierarchyPanel(left, team, metricKeys, metricLabels);
+    renderTrend(right);
+  }
+
   renderGaugeStrip();
 }
 
-rows = genSample();
-initFromRows();
-document.querySelector('#periodSeg button[data-p="day"]').classList.add('active');
-loadFromSheetUrl(DEFAULT_SHEET_URL);
+/* =========================================================================
+   DAILY DATA ENTRY FORM
+========================================================================= */
+function bmForBranch(branch){
+  const item = roster.find(x => x.branch === branch);
+  return item ? item.bm : "";
+}
+
+function showToast(msg, kind = "ok"){
+  const toast = document.getElementById("toast");
+  if(toastTimer) clearTimeout(toastTimer);
+  toast.innerHTML = `<div class="toast ${kind}">${escHtml(msg)}</div>`;
+  toastTimer = setTimeout(() => { toast.innerHTML = ""; }, 4500);
+}
+
+function chainFieldsHtml(){
+  const opts = roster.map(b => `<option value="${escHtml(b.branch)}">${escHtml(b.branch)}</option>`).join("");
+  return `
+    <div class="field">
+      <label for="f_branch">Branch</label>
+      <select id="f_branch" required>${opts}</select>
+    </div>
+    <div class="field">
+      <label for="f_bm">Branch Manager <span class="hint" id="bmHint">Auto-filled from roster</span></label>
+      <input type="text" id="f_bm" placeholder="Enter Branch Manager name" required>
+    </div>
+    <div class="field">
+      <label for="f_tl">Team Leader</label>
+      <input type="text" id="f_tl" list="tlList" placeholder="Type team leader name" autocomplete="off" required>
+      <datalist id="tlList"></datalist>
+    </div>
+    <div class="field">
+      <label for="f_exec">Executive</label>
+      <input type="text" id="f_exec" list="execList" placeholder="Type executive name" autocomplete="off" required>
+      <datalist id="execList"></datalist>
+    </div>`;
+}
+
+function syncBmField(){
+  const branchSel = document.getElementById("f_branch");
+  const bmField = document.getElementById("f_bm");
+  const bmHint = document.getElementById("bmHint");
+  if(!branchSel || !bmField) return;
+  const knownBm = bmForBranch(branchSel.value);
+  if(knownBm){
+    bmField.value = knownBm;
+    bmField.readOnly = true;
+    if(bmHint) bmHint.textContent = "Auto-filled from roster";
+  } else {
+    bmField.value = "";
+    bmField.readOnly = false;
+    if(bmHint) bmHint.textContent = "Not set in roster — type name here";
+  }
+}
+
+function renderEntryFields(){
+  const el = document.getElementById("dynamicFields");
+  const team = state.entryTeam;
+
+  if(team === "sales"){
+    el.innerHTML = chainFieldsHtml() + `
+      <div class="row2">
+        <div class="field"><label for="f_enquiry">Enquiry</label><input type="number" min="0" step="1" id="f_enquiry" value="0" required></div>
+        <div class="field"><label for="f_testDrive">Test drive</label><input type="number" min="0" step="1" id="f_testDrive" value="0" required></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="f_bookings">Bookings</label><input type="number" min="0" step="1" id="f_bookings" value="0" required></div>
+        <div class="field"><label for="f_retail">Retail</label><input type="number" min="0" step="1" id="f_retail" value="0" required></div>
+      </div>`;
+  } else if(team === "crm"){
+    el.innerHTML = chainFieldsHtml() + `
+      <div class="field"><label for="f_calls">Calls</label><input type="number" min="0" step="1" id="f_calls" value="0" required></div>`;
+  } else if(team === "accessories"){
+    el.innerHTML = chainFieldsHtml() + `
+      <div class="field"><label for="f_accOrders">Accessory orders</label><input type="number" min="0" step="1" id="f_accOrders" value="0" required></div>`;
+  } else if(team === "warranty"){
+    el.innerHTML = chainFieldsHtml() + `
+      <div class="field"><label for="f_warrantyDone">Warranty done</label><input type="number" min="0" step="1" id="f_warrantyDone" value="0" required></div>`;
+  } else if(team === "financeRetail"){
+    el.innerHTML = `
+      <div class="field">
+        <label for="f_paymentType">Payment type</label>
+        <select id="f_paymentType" required>${PAYMENT_TYPES.map(p => `<option value="${escHtml(p)}">${escHtml(p)}</option>`).join("")}</select>
+      </div>
+      <div class="field">
+        <label for="f_branchCode">Branch code</label>
+        <select id="f_branchCode" required>${BRANCH_CODES.map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join("")}</select>
+      </div>
+      <div class="field"><label for="f_count">Retail count</label><input type="number" min="0" step="1" id="f_count" value="0" required></div>`;
+  } else if(team === "financeTL"){
+    el.innerHTML = `
+      <div class="field">
+        <label for="f_tl">Team leader</label>
+        <input type="text" id="f_tl" list="tlList" placeholder="Type team leader name" autocomplete="off" required>
+        <datalist id="tlList"></datalist>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="f_retail">Retail</label><input type="number" min="0" step="1" id="f_retail" value="0" required></div>
+        <div class="field"><label for="f_alloc100">Allocation 100%</label><input type="number" min="0" step="1" id="f_alloc100" value="0" required></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="f_alloc50">Allocation 50% / next month</label><input type="number" min="0" step="1" id="f_alloc50" value="0" required></div>
+        <div class="field"><label for="f_vna100">VNA 100%</label><input type="number" min="0" step="1" id="f_vna100" value="0" required></div>
+      </div>
+      <div class="field"><label for="f_vna50">VNA 50%</label><input type="number" min="0" step="1" id="f_vna50" value="0" required></div>`;
+  }
+
+  const branchSel = document.getElementById("f_branch");
+  if(branchSel){
+    syncBmField();
+    branchSel.addEventListener("change", syncBmField);
+  }
+  updateEntryDatalists();
+  renderRecentEntries();
+}
+
+function updateEntryDatalists(){
+  const rows = data[state.entryTeam] || [];
+  const tlList = document.getElementById("tlList");
+  const execList = document.getElementById("execList");
+  if(tlList){
+    const tls = Array.from(new Set(rows.map(r => r.tl).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+    tlList.innerHTML = tls.map(n => `<option value="${escHtml(n)}">`).join("");
+  }
+  if(execList){
+    const execs = Array.from(new Set(rows.map(r => r.exec).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+    execList.innerHTML = execs.map(n => `<option value="${escHtml(n)}">`).join("");
+  }
+}
+
+function formatRecentSummary(team, r){
+  if(team === "sales") return `Enq ${r.enquiry} · TD ${r.testDrive} · Bk ${r.bookings} · Ret ${r.retail}`;
+  if(team === "crm") return `Calls: ${r.calls}`;
+  if(team === "accessories") return `Orders: ${r.accOrders}`;
+  if(team === "warranty") return `Warranty: ${r.warrantyDone}`;
+  if(team === "financeRetail") return `Count: ${r.count}`;
+  if(team === "financeTL") return `Ret ${r.retail} · A100 ${r.alloc100} · A50 ${r.alloc50} · V100 ${r.vna100} · V50 ${r.vna50}`;
+  return "";
+}
+
+function loadEntryIntoForm(team, r){
+  if(team === "financeRetail"){
+    document.getElementById("f_paymentType").value = r.paymentType;
+    document.getElementById("f_branchCode").value = r.branchCode;
+    document.getElementById("f_count").value = r.count;
+  } else if(team === "financeTL"){
+    document.getElementById("f_tl").value = r.tl;
+    document.getElementById("f_retail").value = r.retail;
+    document.getElementById("f_alloc100").value = r.alloc100;
+    document.getElementById("f_alloc50").value = r.alloc50;
+    document.getElementById("f_vna100").value = r.vna100;
+    document.getElementById("f_vna50").value = r.vna50;
+  } else {
+    const branchSel = document.getElementById("f_branch");
+    if(branchSel && Array.from(branchSel.options).some(o => o.value === r.branch)){
+      branchSel.value = r.branch;
+      syncBmField();
+    }
+    const bmField = document.getElementById("f_bm");
+    if(bmField && r.bm && r.bm !== "Unassigned") bmField.value = r.bm;
+    document.getElementById("f_tl").value = r.tl;
+    document.getElementById("f_exec").value = r.exec;
+    if(team === "sales"){
+      document.getElementById("f_enquiry").value = r.enquiry;
+      document.getElementById("f_testDrive").value = r.testDrive;
+      document.getElementById("f_bookings").value = r.bookings;
+      document.getElementById("f_retail").value = r.retail;
+    } else if(team === "crm"){
+      document.getElementById("f_calls").value = r.calls;
+    } else if(team === "accessories"){
+      document.getElementById("f_accOrders").value = r.accOrders;
+    } else if(team === "warranty"){
+      document.getElementById("f_warrantyDone").value = r.warrantyDone;
+    }
+  }
+  showToast("Loaded entry into form — edit values and click Save entry to update.", "info");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function deleteEntry(team, docId){
+  if(!confirm("Delete this entry?")) return;
+  if(dataMode === "firebase" && db){
+    try{
+      await deleteDoc(doc(db, COLLECTIONS[team], docId));
+      showToast("Entry deleted from Firebase.", "ok");
+    }catch(err){
+      showToast("Could not delete: " + err.message, "err");
+    }
+  } else {
+    if(dataMode === "demo"){
+      dataMode = "local";
+      localStorage.setItem(LS_KEYS.mode, "local");
+      setStatus("local", "Local Mode", "Switched to browser storage");
+    }
+    deleteLocalRow(team, docId);
+    refreshAllViews();
+    showToast("Entry deleted.", "ok");
+  }
+}
+
+function renderRecentEntries(){
+  const listEl = document.getElementById("recentList");
+  const titleEl = document.getElementById("recentTitle");
+  const dateVal = document.getElementById("f_date").value;
+  const team = state.entryTeam;
+  const teamNames = {
+    sales: "Sales", crm: "CRM", accessories: "Accessories",
+    warranty: "Ext. Warranty", financeRetail: "Finance - Retail", financeTL: "Finance - TL"
+  };
+
+  const formattedDate = isValidISODate(dateVal)
+    ? new Date(dateVal + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+    : dateVal;
+  titleEl.textContent = `Entries for ${teamNames[team]} · ${formattedDate}`;
+
+  const rows = (data[team] || []).filter(r => r.date === dateVal);
+  if(!rows.length){
+    listEl.innerHTML = `<span style="color:var(--faint);">No entries recorded for this team and date yet.</span>`;
+    return;
+  }
+
+  listEl.innerHTML = rows.map((r, i) => {
+    const label = r.exec
+      ? `${r.exec} (${r.tl}${r.branch ? " · " + r.branch : ""})`
+      : (r.tl ? r.tl : `${r.paymentType} · ${r.branchCode}`);
+    return `<div class="recent-row">
+      <div>
+        <b>${escHtml(label)}</b>
+        <div class="recent-meta">${escHtml(formatRecentSummary(team, r))}</div>
+      </div>
+      <div class="recent-actions">
+        <button type="button" class="btn sm" data-edit-idx="${i}">Edit</button>
+        <button type="button" class="btn sm danger" data-del-idx="${i}">Delete</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  listEl.querySelectorAll("[data-edit-idx]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const row = rows[Number(btn.dataset.editIdx)];
+      if(row) loadEntryIntoForm(team, row);
+    });
+  });
+
+  listEl.querySelectorAll("[data-del-idx]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const row = rows[Number(btn.dataset.delIdx)];
+      if(row && row.id) deleteEntry(team, row.id);
+    });
+  });
+}
+
+async function handleEntrySubmit(e){
+  e.preventDefault();
+  const saveBtn = document.getElementById("saveBtn");
+  const team = state.entryTeam;
+  const date = document.getElementById("f_date").value;
+
+  if(!isValidISODate(date)){
+    showToast("Please select a valid date.", "err");
+    return;
+  }
+
+  let docId = "";
+  let payload = {};
+
+  if(team === "financeRetail"){
+    const paymentType = document.getElementById("f_paymentType").value;
+    const branchCode = document.getElementById("f_branchCode").value;
+    docId = `${date}_${slugPart(paymentType)}_${slugPart(branchCode)}`;
+    payload = {
+      date, paymentType, branchCode,
+      count: sanitizeInt(document.getElementById("f_count").value),
+    };
+  } else if(team === "financeTL"){
+    const tl = document.getElementById("f_tl").value.trim();
+    if(!tl){ showToast("Team leader name cannot be blank.", "err"); return; }
+    docId = `${date}_${slugPart(tl)}`;
+    payload = {
+      date, tl,
+      retail: sanitizeInt(document.getElementById("f_retail").value),
+      alloc100: sanitizeInt(document.getElementById("f_alloc100").value),
+      alloc50: sanitizeInt(document.getElementById("f_alloc50").value),
+      vna100: sanitizeInt(document.getElementById("f_vna100").value),
+      vna50: sanitizeInt(document.getElementById("f_vna50").value),
+    };
+  } else {
+    const branch = document.getElementById("f_branch").value;
+    const bm = document.getElementById("f_bm").value.trim();
+    const tl = document.getElementById("f_tl").value.trim();
+    const exec = document.getElementById("f_exec").value.trim();
+    if(!bm){ showToast("Please enter a Branch Manager name.", "err"); return; }
+    if(!tl){ showToast("Team Leader name cannot be blank.", "err"); return; }
+    if(!exec){ showToast("Executive name cannot be blank.", "err"); return; }
+
+    docId = `${date}_${slugPart(branch)}_${slugPart(tl)}_${slugPart(exec)}`;
+    payload = { date, branch, bm, tl, exec };
+
+    if(team === "sales"){
+      payload.enquiry = sanitizeInt(document.getElementById("f_enquiry").value);
+      payload.testDrive = sanitizeInt(document.getElementById("f_testDrive").value);
+      payload.bookings = sanitizeInt(document.getElementById("f_bookings").value);
+      payload.retail = sanitizeInt(document.getElementById("f_retail").value);
+    } else if(team === "crm"){
+      payload.calls = sanitizeInt(document.getElementById("f_calls").value);
+    } else if(team === "accessories"){
+      payload.accOrders = sanitizeInt(document.getElementById("f_accOrders").value);
+    } else if(team === "warranty"){
+      payload.warrantyDone = sanitizeInt(document.getElementById("f_warrantyDone").value);
+    }
+  }
+
+  saveBtn.disabled = true;
+  try{
+    if(dataMode === "firebase" && db){
+      await setDoc(doc(db, COLLECTIONS[team], docId), { ...payload, createdAt: serverTimestamp() }, { merge: true });
+      state.anchor = date;
+      showToast("Saved to Firebase! Dashboard updated live.", "ok");
+    } else {
+      // If currently in Demo mode, convert cleanly to Local Mode starting fresh or keeping local store
+      if(dataMode === "demo"){
+        const existingLocal = loadLocalData();
+        data = existingLocal || emptyDataset();
+        dataMode = "local";
+        localStorage.setItem(LS_KEYS.mode, "local");
+        setStatus("local", "Local Mode", "Saved to browser storage · open Setup to connect Firebase");
+      }
+      upsertLocalRow(team, docId, payload);
+      state.anchor = date;
+      refreshAllViews();
+      showToast("Saved locally! Dashboard updated immediately.", "ok");
+    }
+  }catch(err){
+    showToast("Could not save: " + err.message, "err");
+  } finally {
+    saveBtn.disabled = false;
+  }
+}
+
+/* =========================================================================
+   CSV & JSON EXPORT / IMPORT + SETTINGS MODAL
+========================================================================= */
+function csvEscape(v){
+  const s = String(v ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function exportCurrentCsv(){
+  const lines = [];
+  if(state.tab === "finance"){
+    lines.push("Section,Date,PaymentType_or_TL,BranchCode_or_Retail,Count_or_Alloc100,Alloc50,VNA100,VNA50");
+    periodFinanceRetail().forEach(r => {
+      lines.push(["FinanceRetail", r.date, r.paymentType, r.branchCode, r.count, "", "", ""].map(csvEscape).join(","));
+    });
+    periodFinanceTL().forEach(r => {
+      lines.push(["FinanceTL", r.date, r.tl, r.retail, r.alloc100, r.alloc50, r.vna100, r.vna50].map(csvEscape).join(","));
+    });
+  } else {
+    const teams = state.tab === "overview" ? ["sales", "crm", "accessories", "warranty"] : [state.tab];
+    lines.push("Team,Date,Branch,BranchManager,TeamLeader,Executive,Enquiry,TestDrive,Bookings,Retail,Calls,AccOrders,WarrantyDone");
+    teams.forEach(tk => {
+      periodChainRows(tk).forEach(r => {
+        lines.push([
+          TEAMS[tk].label, r.date, r.branch, r.bm, r.tl, r.exec,
+          r.enquiry || 0, r.testDrive || 0, r.bookings || 0, r.retail || 0,
+          r.calls || 0, r.accOrders || 0, r.warrantyDone || 0
+        ].map(csvEscape).join(","));
+      });
+    });
+  }
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `performance_${state.tab}_${state.anchor || todayStr()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function parseFirebaseConfigInput(raw){
+  const text = String(raw || "").trim();
+  if(!text) return null;
+  try{
+    const parsed = JSON.parse(text);
+    if(parsed && parsed.apiKey && parsed.projectId) return parsed;
+  }catch(_){}
+  // Extract standard Firebase keys from JS object snippet
+  const keys = ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId", "measurementId"];
+  const out = {};
+  keys.forEach(k => {
+    const m = text.match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`));
+    if(m) out[k] = m[1].trim();
+  });
+  return (out.apiKey && out.projectId) ? out : null;
+}
+
+function renderRosterEditor(){
+  const el = document.getElementById("rosterEditor");
+  el.innerHTML = roster.map((item, idx) => `
+    <div class="roster-row" data-ridx="${idx}">
+      <input type="text" class="r-branch" value="${escHtml(item.branch)}" placeholder="Branch name">
+      <input type="text" class="r-bm" value="${escHtml(item.bm)}" placeholder="Branch Manager (optional)">
+      <button type="button" class="btn sm danger r-del" title="Remove branch">&times;</button>
+    </div>
+  `).join("");
+  el.querySelectorAll(".r-del").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if(el.querySelectorAll(".roster-row").length <= 1) return;
+      btn.closest(".roster-row").remove();
+    });
+  });
+}
+
+function openSettingsModal(){
+  const cfg = getEffectiveFirebaseConfig();
+  document.getElementById("fbPasteBox").value = cfg ? JSON.stringify(cfg, null, 2) : "";
+  document.getElementById("fbSettingsToast").innerHTML = "";
+  renderRosterEditor();
+  document.getElementById("settingsOverlay").classList.add("show");
+}
+
+/* =========================================================================
+   VIEW SWITCHING & HASH ROUTING
+========================================================================= */
+function setView(viewName, updateHash = true){
+  state.view = viewName === "entry" ? "entry" : "dashboard";
+  document.getElementById("dashboardView").classList.toggle("hidden", state.view !== "dashboard");
+  document.getElementById("entryView").classList.toggle("hidden", state.view !== "entry");
+  document.getElementById("navDashboard").classList.toggle("active", state.view === "dashboard");
+  document.getElementById("navEntry").classList.toggle("active", state.view === "entry");
+  if(updateHash){
+    const targetHash = state.view === "entry" ? "#entry" : "#dashboard";
+    if(location.hash !== targetHash) history.replaceState(null, "", targetHash);
+  }
+  if(state.view === "dashboard") renderDashboard();
+  else renderRecentEntries();
+}
+
+/* =========================================================================
+   EVENT WIRING & INITIALIZATION
+========================================================================= */
+document.getElementById("navDashboard").addEventListener("click", () => setView("dashboard"));
+document.getElementById("navEntry").addEventListener("click", () => setView("entry"));
+window.addEventListener("hashchange", () => {
+  setView(location.hash === "#entry" ? "entry" : "dashboard", false);
+});
+
+document.getElementById("branchSel").addEventListener("change", e => {
+  state.branch = e.target.value;
+  renderDashboard();
+});
+document.getElementById("prevBtn").addEventListener("click", () => shiftAnchor(-1));
+document.getElementById("nextBtn").addEventListener("click", () => shiftAnchor(1));
+document.getElementById("todayBtn").addEventListener("click", () => {
+  const dates = getAllActiveDates();
+  state.anchor = dates[dates.length - 1] || todayStr();
+  renderDashboard();
+});
+document.getElementById("refreshBtn").addEventListener("click", () => refreshAllViews());
+document.getElementById("exportCsvBtn").addEventListener("click", exportCurrentCsv);
+
+document.querySelectorAll("#periodSeg button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.period = btn.dataset.p;
+    document.querySelectorAll("#periodSeg button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderDashboard();
+  });
+});
+document.querySelector('#periodSeg button[data-p="day"]').classList.add("active");
+
+// Entry tabs & form
+document.getElementById("f_date").value = todayStr();
+document.getElementById("f_date").addEventListener("change", renderRecentEntries);
+document.querySelectorAll("#teamTabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    state.entryTeam = btn.dataset.team;
+    document.querySelectorAll("#teamTabs button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderEntryFields();
+  });
+});
+document.querySelector('#teamTabs button[data-team="sales"]').classList.add("active");
+document.getElementById("entryForm").addEventListener("submit", handleEntrySubmit);
+
+// Day modal close
+document.getElementById("modalClose").addEventListener("click", () => {
+  document.getElementById("modalOverlay").classList.remove("show");
+});
+document.getElementById("modalOverlay").addEventListener("click", e => {
+  if(e.target.id === "modalOverlay") e.currentTarget.classList.remove("show");
+});
+
+// Settings modal events
+document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
+document.getElementById("settingsClose").addEventListener("click", () => {
+  document.getElementById("settingsOverlay").classList.remove("show");
+});
+document.getElementById("settingsOverlay").addEventListener("click", e => {
+  if(e.target.id === "settingsOverlay") e.currentTarget.classList.remove("show");
+});
+
+document.getElementById("saveFbBtn").addEventListener("click", async () => {
+  const toastEl = document.getElementById("fbSettingsToast");
+  const parsed = parseFirebaseConfigInput(document.getElementById("fbPasteBox").value);
+  if(!parsed){
+    toastEl.innerHTML = `<div class="toast err">Could not find valid apiKey and projectId. Paste the full firebaseConfig object.</div>`;
+    return;
+  }
+  localStorage.setItem(LS_KEYS.fbConfig, JSON.stringify(parsed));
+  toastEl.innerHTML = `<div class="toast ok">Saved! Connecting to ${escHtml(parsed.projectId)}...</div>`;
+  await connectDataSource();
+});
+
+document.getElementById("clearFbBtn").addEventListener("click", async () => {
+  localStorage.removeItem(LS_KEYS.fbConfig);
+  document.getElementById("fbPasteBox").value = "";
+  localStorage.setItem(LS_KEYS.mode, "local");
+  if(!loadLocalData()){
+    data = emptyDataset();
+    saveLocalData();
+  }
+  document.getElementById("fbSettingsToast").innerHTML = `<div class="toast info">Disconnected browser Firebase config. Switched to Local Mode.</div>`;
+  await connectDataSource();
+});
+
+document.getElementById("addBranchRowBtn").addEventListener("click", () => {
+  const el = document.getElementById("rosterEditor");
+  const div = document.createElement("div");
+  div.className = "roster-row";
+  div.innerHTML = `<input type="text" class="r-branch" placeholder="Branch name">
+    <input type="text" class="r-bm" placeholder="Branch Manager (optional)">
+    <button type="button" class="btn sm danger r-del" title="Remove branch">&times;</button>`;
+  div.querySelector(".r-del").addEventListener("click", () => div.remove());
+  el.appendChild(div);
+});
+
+document.getElementById("saveRosterBtn").addEventListener("click", () => {
+  const rows = Array.from(document.querySelectorAll("#rosterEditor .roster-row"));
+  const next = [];
+  const seen = new Set();
+  rows.forEach(r => {
+    const branch = r.querySelector(".r-branch").value.trim();
+    const bm = r.querySelector(".r-bm").value.trim();
+    if(branch && !seen.has(branch.toLowerCase())){
+      seen.add(branch.toLowerCase());
+      next.push({ branch, bm });
+    }
+  });
+  if(!next.length) return;
+  roster = next;
+  saveRosterToStorage();
+  renderEntryFields();
+  refreshAllViews();
+  document.getElementById("fbSettingsToast").innerHTML = `<div class="toast ok">Branch roster updated (${roster.length} branches).</div>`;
+});
+
+document.getElementById("resetRosterBtn").addEventListener("click", () => {
+  roster = DEFAULT_BRANCHES.map(x => ({ ...x }));
+  saveRosterToStorage();
+  renderRosterEditor();
+  renderEntryFields();
+  refreshAllViews();
+});
+
+document.getElementById("loadDemoBtn").addEventListener("click", () => {
+  if(dataMode === "firebase"){
+    alert("Disconnect Firebase first if you want to preview demo sample data.");
+    return;
+  }
+  localStorage.setItem(LS_KEYS.mode, "demo");
+  dataMode = "demo";
+  data = genSample();
+  state.anchor = todayStr();
+  setStatus("demo", "Demo Data", "Showing sample data · add entries or connect Firebase in Setup");
+  refreshAllViews();
+  document.getElementById("settingsOverlay").classList.remove("show");
+});
+
+document.getElementById("exportJsonBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), roster, data }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `team_performance_backup_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+document.getElementById("importJsonBtn").addEventListener("click", () => {
+  document.getElementById("importJsonFile").click();
+});
+
+document.getElementById("importJsonFile").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  try{
+    const parsed = JSON.parse(await file.text());
+    const incoming = parsed.data || parsed;
+    const clean = emptyDataset();
+    Object.keys(clean).forEach(k => {
+      if(Array.isArray(incoming[k])) clean[k] = incoming[k].filter(r => r && isValidISODate(r.date));
+    });
+    if(Array.isArray(parsed.roster) && parsed.roster.length){
+      roster = parsed.roster;
+      saveRosterToStorage();
+    }
+    data = clean;
+    dataMode = "local";
+    localStorage.setItem(LS_KEYS.mode, "local");
+    saveLocalData();
+    setStatus("local", "Local Mode", "Imported JSON backup into browser storage");
+    state.anchor = null;
+    refreshAllViews();
+    document.getElementById("settingsOverlay").classList.remove("show");
+  }catch(err){
+    alert("Invalid JSON backup file: " + err.message);
+  } finally {
+    e.target.value = "";
+  }
+});
+
+document.getElementById("clearLocalBtn").addEventListener("click", () => {
+  if(!confirm("Clear all locally saved entries in this browser? (Firebase cloud data is NOT affected.)")) return;
+  data = emptyDataset();
+  dataMode = "local";
+  localStorage.setItem(LS_KEYS.mode, "local");
+  saveLocalData();
+  state.anchor = todayStr();
+  setStatus("local", "Local Mode", "Local storage cleared · ready for fresh entries");
+  refreshAllViews();
+});
+
+// Close modals on Escape key
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){
+    document.getElementById("modalOverlay").classList.remove("show");
+    document.getElementById("settingsOverlay").classList.remove("show");
+  }
+});
+
+// Boot
+renderEntryFields();
+setView(location.hash === "#entry" ? "entry" : "dashboard", false);
+connectDataSource();
 </script>
 </body>
 </html>
