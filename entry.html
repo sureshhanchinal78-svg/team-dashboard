@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Data Entry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="./config.js"></script>
+<style>
+  :root{
+    --ink:#12181F; --panel:#1B232C; --panel-2:#212B36; --line:#2A3441;
+    --amber:#FF8A3D; --teal:#35D0B0; --rose:#F2618C; --blue:#5EB6F0;
+    --text:#EDEFF2; --muted:#8891A0; --faint:#5C6675;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--ink);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;}
+  .wrap{max-width:600px;margin:0 auto;padding:20px 18px 64px;}
+  .display{font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:.02em;}
+  h1{font-size:24px;margin:2px 0 4px;}
+  .eyebrow{font-family:'Rajdhani',sans-serif;font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--faint);font-weight:600;}
+
+  header.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;}
+  .status-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 18px;font-size:13px;color:var(--muted);}
+  .status-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);}
+  .status-pill .sdot{width:7px;height:7px;border-radius:50%;background:var(--faint);}
+  .status-pill.live{border-color:rgba(53,208,176,.45);color:var(--teal);background:rgba(53,208,176,.08);}
+  .status-pill.live .sdot{background:var(--teal);}
+  .status-pill.local{border-color:rgba(94,182,240,.45);color:var(--blue);background:rgba(94,182,240,.08);}
+  .status-pill.local .sdot{background:var(--blue);}
+  .status-pill.err{border-color:rgba(242,97,140,.45);color:var(--rose);background:rgba(242,97,140,.08);}
+  .status-pill.err .sdot{background:var(--rose);}
+
+  .segmented{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;}
+  .segmented button{background:var(--panel-2);border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:8px;font-family:'Rajdhani',sans-serif;font-weight:600;font-size:13px;cursor:pointer;}
+  .segmented button.active{background:var(--amber);color:#241203;border-color:var(--amber);}
+  .segmented button:hover:not(.active){color:var(--text);border-color:var(--faint);}
+
+  .form-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;}
+  .field{margin-bottom:14px;}
+  .field label{display:flex;justify-content:space-between;align-items:center;font-family:'Rajdhani',sans-serif;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;font-weight:600;}
+  .field label .hint{font-family:'Inter',sans-serif;text-transform:none;letter-spacing:0;font-size:11px;color:var(--faint);font-weight:400;}
+  .field input, .field select, .field textarea{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--text);
+    padding:10px 12px;font-family:'Inter',sans-serif;font-size:15px;
+  }
+  .field textarea{font-family:'JetBrains Mono',monospace;font-size:12px;min-height:100px;resize:vertical;}
+  .field input:focus, .field select:focus, .field textarea:focus{outline:none;border-color:var(--amber);}
+  .field input[readonly]{color:var(--muted);background:rgba(33,43,54,0.55);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:480px){.row2{grid-template-columns:1fr;}}
+
+  .savebtn{width:100%;background:var(--amber);color:#241203;border:none;border-radius:9px;padding:14px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:16px;letter-spacing:.03em;cursor:pointer;margin-top:6px;}
+  .savebtn:disabled{opacity:.5;cursor:default;}
+  .savebtn:hover:not(:disabled){filter:brightness(1.06);}
+
+  .toast{margin-top:12px;padding:10px 14px;border-radius:8px;font-size:13px;text-align:center;}
+  .toast.ok{background:rgba(53,208,176,0.12);border:1px solid var(--teal);color:var(--teal);}
+  .toast.err{background:rgba(242,97,140,0.12);border:1px solid var(--rose);color:var(--rose);}
+  .toast.info{background:rgba(94,182,240,0.12);border:1px solid var(--blue);color:var(--blue);}
+
+  .recent{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+  .recent h3{font-family:'Rajdhani',sans-serif;font-size:15px;margin:0 0 10px;color:var(--text);}
+  .recent-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted);padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05);flex-wrap:wrap;}
+  .recent-row:last-child{border-bottom:none;}
+  .recent-row b{color:var(--text);font-weight:600;}
+  .recent-meta{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--teal);margin-top:2px;}
+  .recent-actions{display:flex;gap:6px;flex-shrink:0;}
+
+  .btn{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 11px;font-family:'Inter',sans-serif;font-size:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px;}
+  .btn:hover{border-color:var(--faint);}
+  .btn.primary{background:var(--amber);color:#241203;border-color:var(--amber);font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:.03em;}
+  .btn.danger{border-color:rgba(242,97,140,.45);color:var(--rose);}
+  .btn.danger:hover{background:rgba(242,97,140,.12);}
+  .btn.sm{padding:5px 9px;font-size:12px;}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+  .grp{display:flex;align-items:center;gap:8px;}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(6,9,13,0.78);display:none;align-items:center;justify-content:center;z-index:50;padding:16px;}
+  .modal-overlay.show{display:flex;}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:640px;width:100%;max-height:88vh;overflow-y:auto;padding:22px 22px;}
+  .modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;gap:12px;}
+  .modal-head h2{margin:0;font-family:'Rajdhani',sans-serif;font-size:21px;}
+  .modal-head .sub{color:var(--muted);font-size:12px;margin-top:2px;}
+  .closebtn{background:var(--panel-2);border:1px solid var(--line);color:var(--muted);width:32px;height:32px;border-radius:7px;cursor:pointer;font-size:17px;flex-shrink:0;}
+  .closebtn:hover{color:var(--text);border-color:var(--faint);}
+  .hidden{display:none !important;}
+  .empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:12px;}
+
+  /* PIN Lock Screen & Keypad */
+  .lock-screen{position:fixed;inset:0;background:rgba(10,14,20,0.96);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:100;padding:18px;}
+  .lock-screen.show{display:flex;}
+  .pin-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:360px;width:100%;padding:24px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.5);}
+  .pin-icon{width:46px;height:46px;border-radius:12px;background:rgba(255,138,61,0.14);border:1px solid rgba(255,138,61,0.4);color:var(--amber);display:inline-flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px;}
+  .pin-card h2{margin:0 0 4px;font-family:'Rajdhani',sans-serif;font-size:22px;color:var(--text);}
+  .pin-card .pin-sub{font-size:12px;color:var(--muted);margin-bottom:16px;}
+  .pin-input{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:12px;font-family:'JetBrains Mono',monospace;font-size:22px;letter-spacing:.35em;text-align:center;margin-bottom:12px;}
+  .pin-input:focus{outline:none;border-color:var(--amber);}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+  .keypad button{background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:11px 0;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s;}
+  .keypad button:hover{border-color:var(--amber);background:#283442;}
+  .keypad button.k-act{font-family:'Rajdhani',sans-serif;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);}
+  .pin-err{min-height:18px;font-size:12px;color:var(--rose);margin-bottom:8px;}
+  .pin-actions{display:flex;gap:8px;}
+  .pin-actions button{flex:1;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+  .shake{animation:shake .22s ease-in-out;}
+
+  /* Admin Panel Modal */
+  .admin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px;}
+  .admin-tabs button{background:var(--panel-2);border:1px solid var(--line);color:var(--muted);padding:6px 12px;border-radius:7px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:13px;cursor:pointer;}
+  .admin-tabs button.active{background:var(--amber);color:#241203;border-color:var(--amber);}
+  .admin-pane{display:none;}
+  .admin-pane.active{display:block;}
+  .settings-section{border:1px solid var(--line);border-radius:9px;padding:14px 16px;margin-bottom:14px;background:rgba(255,255,255,0.015);}
+  .settings-section h4{margin:0 0 8px;font-family:'Rajdhani',sans-serif;font-size:15px;color:var(--text);}
+  .settings-section p{margin:0 0 10px;font-size:12px;color:var(--muted);line-height:1.5;}
+  .roster-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center;}
+  .roster-row input{padding:7px 10px;font-size:13px;}
+  .link-box{display:flex;gap:8px;align-items:center;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--teal);word-break:break-all;margin-bottom:8px;}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;margin-bottom:10px;font-size:13px;}
+  .toggle-row input[type="checkbox"]{width:18px;height:18px;accent-color:var(--amber);cursor:pointer;}
+  .admin-entry-list{max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:rgba(0,0,0,0.18);}
+  .admin-entry-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;}
+  .admin-entry-item:last-child{border-bottom:none;}
+  .admin-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:rgba(53,208,176,0.12);border:1px solid rgba(53,208,176,0.45);color:var(--teal);}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Team performance &middot; Staff portal</div>
+      <h1 class="display">Daily data entry</h1>
+    </div>
+    <button type="button" class="btn sm" id="openAdminBtn" title="PIN-protected Admin Panel">&#128274; Admin</button>
+  </header>
+
+  <div class="status-row">
+    <span class="status-pill" id="modeBadge"><span class="sdot"></span><span id="modeBadgeText">Connecting</span></span>
+    <span id="statusLine">Connecting...</span>
+  </div>
+
+  <div class="segmented" id="teamTabs">
+    <button type="button" data-team="sales">Sales</button>
+    <button type="button" data-team="crm">CRM</button>
+    <button type="button" data-team="accessories">Accessories</button>
+    <button type="button" data-team="warranty">Ext. Warranty</button>
+    <button type="button" data-team="financeRetail">Finance - Retail</button>
+    <button type="button" data-team="financeTL">Finance - Team Leader</button>
+  </div>
+
+  <div class="form-card">
+    <form id="entryForm" novalidate>
+      <div class="field">
+        <label for="f_date">Date</label>
+        <input type="date" id="f_date" required>
+      </div>
+      <div id="dynamicFields"></div>
+      <button type="submit" class="savebtn" id="saveBtn">Save entry</button>
+      <div id="toast"></div>
+    </form>
+  </div>
+
+  <div class="recent">
+    <h3 id="recentTitle">Submitted entries</h3>
+    <div id="recentList" style="font-size:12px;color:var(--faint);">Nothing yet.</div>
+  </div>
+</div>
+
+<!-- ================= PIN LOCK OVERLAY ================= -->
+<div class="lock-screen" id="pinOverlay" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+  <div class="pin-card" id="pinCard">
+    <div class="pin-icon">&#128274;</div>
+    <h2 id="pinTitle">Admin PIN Required</h2>
+    <div class="pin-sub">Enter Admin PIN to manage Firebase, branches &amp; deletions</div>
+    <input type="password" inputmode="numeric" maxlength="8" id="pinInput" class="pin-input" placeholder="&bull;&bull;&bull;&bull;" autocomplete="off">
+    <div class="pin-err" id="pinErr"></div>
+    <div class="keypad" id="pinKeypad">
+      <button type="button" data-k="1">1</button>
+      <button type="button" data-k="2">2</button>
+      <button type="button" data-k="3">3</button>
+      <button type="button" data-k="4">4</button>
+      <button type="button" data-k="5">5</button>
+      <button type="button" data-k="6">6</button>
+      <button type="button" data-k="7">7</button>
+      <button type="button" data-k="8">8</button>
+      <button type="button" data-k="9">9</button>
+      <button type="button" class="k-act" data-k="clr">Clear</button>
+      <button type="button" data-k="0">0</button>
+      <button type="button" class="k-act" data-k="del">&#9003;</button>
+    </div>
+    <div class="pin-actions">
+      <button type="button" class="btn" id="pinCancelBtn">Cancel</button>
+      <button type="button" class="btn primary" id="pinSubmitBtn">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PIN-LOCKED ADMIN PANEL MODAL ================= -->
+<div class="modal-overlay" id="adminOverlay" role="dialog" aria-modal="true" aria-labelledby="adminHeading">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="admin-badge">&#128275; Admin Unlocked</div>
+        <h2 id="adminHeading" style="margin-top:6px;">Entry Portal Admin Panel</h2>
+        <div class="sub">Delete permission is enabled while Admin is unlocked</div>
+      </div>
+      <div class="grp">
+        <button type="button" class="btn sm danger" id="lockAdminBtn">&#128274; Lock</button>
+        <button type="button" class="closebtn" id="adminClose" aria-label="Close">&times;</button>
+      </div>
+    </div>
+
+    <div class="admin-tabs" id="adminTabs">
+      <button type="button" class="active" data-apane="ap_firebase">Firebase &amp; Links</button>
+      <button type="button" data-apane="ap_roster">Branches</button>
+      <button type="button" data-apane="ap_security">PIN &amp; Data</button>
+    </div>
+
+    <div id="adminToast"></div>
+
+    <!-- Pane 1: Firebase & Dashboard Link -->
+    <div class="admin-pane active" id="ap_firebase">
+      <div class="settings-section">
+        <h4>Management Dashboard Link</h4>
+        <div class="link-box" id="dashUrlPreview"></div>
+        <div class="btn-row">
+          <a class="btn sm primary" id="openDashLink" href="./index.html" target="_blank" rel="noopener">Open Dashboard &#8599;</a>
+          <button type="button" class="btn sm" id="copyDashUrlBtn">Copy Dashboard URL</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>Firebase Firestore Config</h4>
+        <p>Paste your Firebase config snippet to connect this device directly, or edit <code>config.js</code> on GitHub for all staff phones.</p>
+        <div class="field">
+          <label for="fbPasteBox">Firebase Config (JSON or JS snippet)</label>
+          <textarea id="fbPasteBox" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'></textarea>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn primary sm" id="saveFbBtn">Save &amp; Connect Firebase</button>
+          <button type="button" class="btn sm" id="clearFbBtn">Disconnect (Local Mode)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pane 2: Branch Roster -->
+    <div class="admin-pane" id="ap_roster">
+      <div class="settings-section">
+        <h4>Branch &amp; Branch Manager Roster</h4>
+        <p>Auto-fills Branch Manager when staff pick a branch. Leave Branch Manager blank to allow manual entry.</p>
+        <div id="rosterEditor"></div>
+        <div class="btn-row">
+          <button type="button" class="btn sm" id="addBranchRowBtn">+ Add Branch</button>
+          <button type="button" class="btn sm primary" id="saveRosterBtn">Save Roster</button>
+          <button type="button" class="btn sm" id="resetRosterBtn">Reset Defaults</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pane 3: PIN & Local Data -->
+    <div class="admin-pane" id="ap_security">
+      <div class="settings-section">
+        <h4>Change Admin PIN</h4>
+        <p>Updates the Admin PIN on this device (default comes from <code>config.js</code>).</p>
+        <div class="field">
+          <label for="newAdminPin">New Admin PIN (4-8 digits)</label>
+          <input type="password" inputmode="numeric" maxlength="8" id="newAdminPin" placeholder="Enter 4-8 digits">
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn sm primary" id="savePinBtn">Update PIN</button>
+          <button type="button" class="btn sm" id="resetPinBtn">Reset to config.js PIN</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>Local Storage Tools</h4>
+        <p>When Admin is unlocked, <b>Delete</b> buttons also appear next to each submitted entry below the form.</p>
+        <div class="btn-row">
+          <button type="button" class="btn sm" id="exportLocalBtn">Export Local JSON</button>
+          <button type="button" class="btn sm danger" id="clearLocalBtn">Clear Local Entries</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, serverTimestamp, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const CFG = window.APP_CONFIG || {};
+const SEC = CFG.security || {};
+const DEFAULT_BRANCHES = Array.isArray(CFG.branches) && CFG.branches.length ? CFG.branches : [
+  { branch: "Sirsi", bm: "Ganesh Shetty" },
+  { branch: "Amargol", bm: "Mahantesh Matti" },
+  { branch: "Gokul Road", bm: "Shekhar Telegoudar" },
+  { branch: "Kusugal Road", bm: "Shrinivas Gutti" },
+  { branch: "Haveri", bm: "Shrinivas Gutti" },
+  { branch: "Hubli", bm: "" },
+  { branch: "Dharwad", bm: "" },
+  { branch: "Dandeli", bm: "" },
+  { branch: "Karwar", bm: "" },
+];
+const PAYMENT_TYPES = Array.isArray(CFG.paymentTypes) ? CFG.paymentTypes : ["Full Payment", "In House", "Out House", "Cash"];
+const BRANCH_CODES = Array.isArray(CFG.branchCodes) ? CFG.branchCodes : ["402", "512", "103", "CPO"];
+const COLLECTIONS = CFG.collections || {
+  sales: "sales_entries",
+  crm: "crm_entries",
+  accessories: "accessories_entries",
+  warranty: "warranty_entries",
+  financeRetail: "finance_retail_entries",
+  financeTL: "finance_tl_entries",
+};
+const TEAM_LABELS = {
+  sales: "Sales", crm: "CRM", accessories: "Accessories",
+  warranty: "Ext. Warranty", financeRetail: "Finance - Retail", financeTL: "Finance - TL"
+};
+const LS_KEYS = {
+  fbConfig: "tpcc_firebase_config_v1",
+  localData: "tpcc_local_data_v1",
+  roster: "tpcc_branch_roster_v1",
+  mode: "tpcc_data_mode_v1",
+  adminPin: "tpcc_admin_pin_v1",
+};
+const SS_KEYS = {
+  adminUnlocked: "tpcc_admin_unlocked_entry",
+};
+
+function escHtml(val){
+  return String(val ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
+function toLocalISO(d){
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function todayStr(){ return toLocalISO(new Date()); }
+function isValidISODate(str){
+  if(typeof str !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const d = new Date(str + "T00:00:00");
+  return !Number.isNaN(d.getTime()) && toLocalISO(d) === str;
+}
+function sanitizeInt(val){
+  const n = Number.parseInt(val, 10);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+function slugPart(str){
+  return String(str || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function emptyDataset(){ return { sales: [], crm: [], accessories: [], warranty: [], financeRetail: [], financeTL: [] }; }
+function getAdminPin(){ return localStorage.getItem(LS_KEYS.adminPin) || String(SEC.adminPin || "1234"); }
+function isAdminUnlocked(){ return sessionStorage.getItem(SS_KEYS.adminUnlocked) === "1"; }
+function getDashUrl(){
+  try{ return new URL("index.html", window.location.href).href; }
+  catch(_){ return "./index.html"; }
+}
+function loadRoster(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(LS_KEYS.roster) || "null");
+    if(Array.isArray(saved) && saved.length) return saved.filter(x => x && x.branch).map(x => ({ branch: String(x.branch).trim(), bm: String(x.bm || "").trim() }));
+  }catch(_){}
+  return DEFAULT_BRANCHES.map(x => ({ ...x }));
+}
+function getEffectiveFirebaseConfig(){
+  if(CFG.firebase && CFG.firebase.apiKey && CFG.firebase.projectId) return { ...CFG.firebase };
+  try{
+    const saved = JSON.parse(localStorage.getItem(LS_KEYS.fbConfig) || "null");
+    if(saved && saved.apiKey && saved.projectId) return saved;
+  }catch(_){}
+  return null;
+}
+function loadLocalData(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(LS_KEYS.localData) || "null");
+    if(raw && typeof raw === "object"){
+      const clean = emptyDataset();
+      Object.keys(clean).forEach(k => { if(Array.isArray(raw[k])) clean[k] = raw[k].filter(r => r && isValidISODate(r.date)); });
+      return clean;
+    }
+  }catch(_){}
+  return emptyDataset();
+}
+
+let roster = loadRoster();
+let db = null;
+let dataMode = "local";
+let currentTeam = "sales";
+let teamRows = [];
+let activeUnsub = null;
+let toastTimer = null;
+let adminToastTimer = null;
+
+function setStatus(kind, badge, text){
+  document.getElementById("modeBadge").className = "status-pill " + kind;
+  document.getElementById("modeBadgeText").textContent = badge;
+  document.getElementById("statusLine").textContent = text;
+}
+function showToast(msg, kind = "ok"){
+  const toast = document.getElementById("toast");
+  if(toastTimer) clearTimeout(toastTimer);
+  toast.innerHTML = `<div class="toast ${kind}">${escHtml(msg)}</div>`;
+  toastTimer = setTimeout(() => { toast.innerHTML = ""; }, 4500);
+}
+function showAdminToast(msg, kind = "ok"){
+  const el = document.getElementById("adminToast");
+  if(adminToastTimer) clearTimeout(adminToastTimer);
+  el.innerHTML = `<div class="toast ${kind}" style="margin-bottom:12px;">${escHtml(msg)}</div>`;
+  adminToastTimer = setTimeout(() => { el.innerHTML = ""; }, 4000);
+}
+
+/* ================= PIN GATE & ADMIN PANEL ================= */
+function openPinModal(){
+  const input = document.getElementById("pinInput");
+  input.value = "";
+  document.getElementById("pinErr").textContent = "";
+  document.getElementById("pinOverlay").classList.add("show");
+  setTimeout(() => input.focus(), 40);
+}
+function submitPin(){
+  const input = document.getElementById("pinInput");
+  const err = document.getElementById("pinErr");
+  const card = document.getElementById("pinCard");
+  if(input.value.trim() === getAdminPin()){
+    sessionStorage.setItem(SS_KEYS.adminUnlocked, "1");
+    document.getElementById("pinOverlay").classList.remove("show");
+    renderRecent();
+    openAdminPanel();
+  } else {
+    err.textContent = "Incorrect PIN. Try again.";
+    input.value = "";
+    card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+    input.focus();
+  }
+}
+
+document.getElementById("pinKeypad").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-k]"); if(!btn) return;
+  const k = btn.dataset.k, input = document.getElementById("pinInput");
+  document.getElementById("pinErr").textContent = "";
+  if(k === "clr") input.value = "";
+  else if(k === "del") input.value = input.value.slice(0, -1);
+  else if(input.value.length < 8) input.value += k;
+});
+document.getElementById("pinSubmitBtn").addEventListener("click", submitPin);
+document.getElementById("pinCancelBtn").addEventListener("click", () => document.getElementById("pinOverlay").classList.remove("show"));
+document.getElementById("pinInput").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); submitPin(); } });
+
+function renderRosterEditor(){
+  const el = document.getElementById("rosterEditor");
+  el.innerHTML = roster.map(item => `
+    <div class="roster-row">
+      <input type="text" class="r-branch" value="${escHtml(item.branch)}" placeholder="Branch name">
+      <input type="text" class="r-bm" value="${escHtml(item.bm)}" placeholder="Branch Manager (optional)">
+      <button type="button" class="btn sm danger r-del" title="Remove">&times;</button>
+    </div>
+  `).join("");
+  el.querySelectorAll(".r-del").forEach(btn => btn.addEventListener("click", () => {
+    if(el.querySelectorAll(".roster-row").length <= 1) return;
+    btn.closest(".roster-row").remove();
+  }));
+}
+
+function openAdminPanel(){
+  const url = getDashUrl();
+  document.getElementById("dashUrlPreview").textContent = url;
+  document.getElementById("openDashLink").href = url;
+  const cfg = getEffectiveFirebaseConfig();
+  document.getElementById("fbPasteBox").value = cfg ? JSON.stringify(cfg, null, 2) : "";
+  document.getElementById("newAdminPin").value = "";
+  document.getElementById("adminToast").innerHTML = "";
+  renderRosterEditor();
+  document.getElementById("adminOverlay").classList.add("show");
+}
+
+function parseFirebaseConfigInput(raw){
+  const text = String(raw || "").trim(); if(!text) return null;
+  try{ const parsed = JSON.parse(text); if(parsed && parsed.apiKey && parsed.projectId) return parsed; }catch(_){}
+  const keys = ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId", "measurementId"];
+  const out = {};
+  keys.forEach(k => { const m = text.match(new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`)); if(m) out[k] = m[1].trim(); });
+  return (out.apiKey && out.projectId) ? out : null;
+}
+
+/* ================= FIRESTORE & FORM LOGIC ================= */
+function docToRow(team, id, d){
+  if(!d || !isValidISODate(d.date)) return null;
+  if(team === "financeRetail") return { id, date: d.date, paymentType: String(d.paymentType || "Full Payment"), branchCode: String(d.branchCode || "402"), count: sanitizeInt(d.count) };
+  if(team === "financeTL") return { id, date: d.date, tl: String(d.tl || "").trim(), retail: sanitizeInt(d.retail), alloc100: sanitizeInt(d.alloc100), alloc50: sanitizeInt(d.alloc50), vna100: sanitizeInt(d.vna100), vna50: sanitizeInt(d.vna50) };
+  return {
+    id, date: d.date, branch: String(d.branch || "").trim(), bm: String(d.bm || "").trim(), tl: String(d.tl || "").trim(), exec: String(d.exec || "").trim(),
+    enquiry: sanitizeInt(d.enquiry), testDrive: sanitizeInt(d.testDrive), bookings: sanitizeInt(d.bookings), retail: sanitizeInt(d.retail),
+    calls: sanitizeInt(d.calls), accOrders: sanitizeInt(d.accOrders), warrantyDone: sanitizeInt(d.warrantyDone),
+  };
+}
+
+function subscribeActiveTeam(){
+  if(activeUnsub){ try{ activeUnsub(); }catch(_){} activeUnsub = null; }
+  if(dataMode === "firebase" && db){
+    const subscribedTeam = currentTeam;
+    activeUnsub = onSnapshot(
+      collection(db, COLLECTIONS[subscribedTeam]),
+      snap => {
+        if(subscribedTeam !== currentTeam) return;
+        const rows = [];
+        snap.forEach(docSnap => { const r = docToRow(subscribedTeam, docSnap.id, docSnap.data()); if(r) rows.push(r); });
+        teamRows = rows;
+        updateDatalists();
+        renderRecent();
+      },
+      err => showToast("Sync error: " + err.message, "err")
+    );
+  } else {
+    teamRows = loadLocalData()[currentTeam] || [];
+    updateDatalists();
+    renderRecent();
+  }
+}
+
+async function initConnection(){
+  const fbCfg = getEffectiveFirebaseConfig();
+  if(fbCfg){
+    try{
+      if(getApps().length) await Promise.all(getApps().map(a => deleteApp(a)));
+      const app = initializeApp(fbCfg);
+      db = getFirestore(app);
+      dataMode = "firebase";
+      setStatus("live", "Live Firebase", "Connected. Pick your team and submit today's numbers.");
+    }catch(err){
+      db = null; dataMode = "local";
+      setStatus("err", "Firebase Error", err.message + " — falling back to local mode.");
+    }
+  } else {
+    db = null; dataMode = "local";
+    setStatus("local", "Local Test Mode", "Firebase not set yet · saves locally to test on this device.");
+  }
+  subscribeActiveTeam();
+}
+
+function bmFor(branch){ const item = roster.find(x => x.branch === branch); return item ? item.bm : ""; }
+
+function syncBmField(){
+  const branchSel = document.getElementById("f_branch"), bmField = document.getElementById("f_bm"), bmHint = document.getElementById("bmHint");
+  if(!branchSel || !bmField) return;
+  const known = bmFor(branchSel.value);
+  if(known){ bmField.value = known; bmField.readOnly = true; if(bmHint) bmHint.textContent = "Auto-filled"; }
+  else { bmField.value = ""; bmField.readOnly = false; if(bmHint) bmHint.textContent = "Enter manager name"; }
+}
+
+function chainFieldsHtml(){
+  const opts = roster.map(b => `<option value="${escHtml(b.branch)}">${escHtml(b.branch)}</option>`).join("");
+  return `
+    <div class="field"><label for="f_branch">Branch</label><select id="f_branch" required>${opts}</select></div>
+    <div class="field"><label for="f_bm">Branch Manager <span class="hint" id="bmHint">Auto-filled</span></label><input type="text" id="f_bm" placeholder="Type Branch Manager name" required></div>
+    <div class="field"><label for="f_tl">Team Leader</label><input type="text" id="f_tl" list="tlList" placeholder="Type team leader name" autocomplete="off" required><datalist id="tlList"></datalist></div>
+    <div class="field"><label for="f_exec">Executive</label><input type="text" id="f_exec" list="execList" placeholder="Type executive name" autocomplete="off" required><datalist id="execList"></datalist></div>`;
+}
+
+function renderFields(){
+  const el = document.getElementById("dynamicFields");
+  if(currentTeam === "sales"){
+    el.innerHTML = chainFieldsHtml() + `
+      <div class="row2">
+        <div class="field"><label for="f_enquiry">Enquiry</label><input type="number" min="0" step="1" id="f_enquiry" value="0" required></div>
+        <div class="field"><label for="f_testDrive">Test drive</label><input type="number" min="0" step="1" id="f_testDrive" value="0" required></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="f_bookings">Bookings</label><input type="number" min="0" step="1" id="f_bookings" value="0" required></div>
+        <div class="field"><label for="f_retail">Retail</label><input type="number" min="0" step="1" id="f_retail" value="0" required></div>
+      </div>`;
+  } else if(currentTeam === "crm"){
+    el.innerHTML = chainFieldsHtml() + `<div class="field"><label for="f_calls">Calls</label><input type="number" min="0" step="1" id="f_calls" value="0" required></div>`;
+  } else if(currentTeam === "accessories"){
+    el.innerHTML = chainFieldsHtml() + `<div class="field"><label for="f_accOrders">Accessory orders</label><input type="number" min="0" step="1" id="f_accOrders" value="0" required></div>`;
+  } else if(currentTeam === "warranty"){
+    el.innerHTML = chainFieldsHtml() + `<div class="field"><label for="f_warrantyDone">Warranty done</label><input type="number" min="0" step="1" id="f_warrantyDone" value="0" required></div>`;
+  } else if(currentTeam === "financeRetail"){
+    el.innerHTML = `
+      <div class="field"><label for="f_paymentType">Payment type</label><select id="f_paymentType" required>${PAYMENT_TYPES.map(p => `<option value="${escHtml(p)}">${escHtml(p)}</option>`).join("")}</select></div>
+      <div class="field"><label for="f_branchCode">Branch code</label><select id="f_branchCode" required>${BRANCH_CODES.map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join("")}</select></div>
+      <div class="field"><label for="f_count">Retail count</label><input type="number" min="0" step="1" id="f_count" value="0" required></div>`;
+  } else if(currentTeam === "financeTL"){
+    el.innerHTML = `
+      <div class="field"><label for="f_tl">Team leader</label><input type="text" id="f_tl" list="tlList" placeholder="Type team leader name" autocomplete="off" required><datalist id="tlList"></datalist></div>
+      <div class="row2">
+        <div class="field"><label for="f_retail">Retail</label><input type="number" min="0" step="1" id="f_retail" value="0" required></div>
+        <div class="field"><label for="f_alloc100">Allocation 100%</label><input type="number" min="0" step="1" id="f_alloc100" value="0" required></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="f_alloc50">Allocation 50% / next month</label><input type="number" min="0" step="1" id="f_alloc50" value="0" required></div>
+        <div class="field"><label for="f_vna100">VNA 100%</label><input type="number" min="0" step="1" id="f_vna100" value="0" required></div>
+      </div>
+      <div class="field"><label for="f_vna50">VNA 50%</label><input type="number" min="0" step="1" id="f_vna50" value="0" required></div>`;
+  }
+  const branchSel = document.getElementById("f_branch");
+  if(branchSel){ syncBmField(); branchSel.addEventListener("change", syncBmField); }
+  subscribeActiveTeam();
+}
+
+function updateDatalists(){
+  const tlList = document.getElementById("tlList"), execList = document.getElementById("execList");
+  if(tlList){
+    const tls = Array.from(new Set(teamRows.map(r => r.tl).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+    tlList.innerHTML = tls.map(n => `<option value="${escHtml(n)}">`).join("");
+  }
+  if(execList){
+    const execs = Array.from(new Set(teamRows.map(r => r.exec).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+    execList.innerHTML = execs.map(n => `<option value="${escHtml(n)}">`).join("");
+  }
+}
+
+function summarizeRow(team, r){
+  if(team === "sales") return `Enq ${r.enquiry} · TD ${r.testDrive} · Bk ${r.bookings} · Ret ${r.retail}`;
+  if(team === "crm") return `Calls: ${r.calls}`;
+  if(team === "accessories") return `Orders: ${r.accOrders}`;
+  if(team === "warranty") return `Warranty: ${r.warrantyDone}`;
+  if(team === "financeRetail") return `Count: ${r.count}`;
+  if(team === "financeTL") return `Ret ${r.retail} · A100 ${r.alloc100} · A50 ${r.alloc50} · V100 ${r.vna100} · V50 ${r.vna50}`;
+  return "";
+}
+
+function loadIntoForm(r){
+  if(currentTeam === "financeRetail"){
+    document.getElementById("f_paymentType").value = r.paymentType;
+    document.getElementById("f_branchCode").value = r.branchCode;
+    document.getElementById("f_count").value = r.count;
+  } else if(currentTeam === "financeTL"){
+    document.getElementById("f_tl").value = r.tl;
+    document.getElementById("f_retail").value = r.retail;
+    document.getElementById("f_alloc100").value = r.alloc100;
+    document.getElementById("f_alloc50").value = r.alloc50;
+    document.getElementById("f_vna100").value = r.vna100;
+    document.getElementById("f_vna50").value = r.vna50;
+  } else {
+    const branchSel = document.getElementById("f_branch");
+    if(branchSel && Array.from(branchSel.options).some(o => o.value === r.branch)){ branchSel.value = r.branch; syncBmField(); }
+    const bmField = document.getElementById("f_bm"); if(bmField && r.bm) bmField.value = r.bm;
+    document.getElementById("f_tl").value = r.tl;
+    document.getElementById("f_exec").value = r.exec;
+    if(currentTeam === "sales"){
+      document.getElementById("f_enquiry").value = r.enquiry;
+      document.getElementById("f_testDrive").value = r.testDrive;
+      document.getElementById("f_bookings").value = r.bookings;
+      document.getElementById("f_retail").value = r.retail;
+    } else if(currentTeam === "crm") document.getElementById("f_calls").value = r.calls;
+    else if(currentTeam === "accessories") document.getElementById("f_accOrders").value = r.accOrders;
+    else if(currentTeam === "warranty") document.getElementById("f_warrantyDone").value = r.warrantyDone;
+  }
+  showToast("Loaded into form — update values and click Save entry.", "info");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+async function deleteRow(docId){
+  if(!isAdminUnlocked()){ openPinModal(); return; }
+  if(!confirm("Delete this entry?")) return;
+  if(dataMode === "firebase" && db){
+    try{ await deleteDoc(doc(db, COLLECTIONS[currentTeam], docId)); showToast("Entry deleted.", "ok"); }
+    catch(err){ showToast("Could not delete: " + err.message, "err"); }
+  } else {
+    const all = loadLocalData();
+    all[currentTeam] = (all[currentTeam] || []).filter(r => r.id !== docId);
+    localStorage.setItem(LS_KEYS.mode, "local"); localStorage.setItem(LS_KEYS.localData, JSON.stringify(all));
+    teamRows = all[currentTeam]; renderRecent(); showToast("Entry deleted.", "ok");
+  }
+}
+
+function renderRecent(){
+  const dateVal = document.getElementById("f_date").value;
+  const formatted = isValidISODate(dateVal) ? new Date(dateVal + "T00:00:00").toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : dateVal;
+  document.getElementById("recentTitle").textContent = `${TEAM_LABELS[currentTeam]} entries · ${formatted}`;
+
+  const list = document.getElementById("recentList");
+  const filtered = teamRows.filter(r => r.date === dateVal);
+  if(!filtered.length){ list.innerHTML = `<span style="color:var(--faint);">Nothing submitted for this team and date yet.</span>`; return; }
+
+  const canDelete = isAdminUnlocked();
+  list.innerHTML = filtered.map((r, i) => {
+    const label = r.exec ? `${r.exec} (${r.tl}${r.branch ? " · " + r.branch : ""})` : (r.tl || `${r.paymentType} · ${r.branchCode}`);
+    return `<div class="recent-row">
+      <div><b>${escHtml(label)}</b><div class="recent-meta">${escHtml(summarizeRow(currentTeam, r))}</div></div>
+      <div class="recent-actions">
+        <button type="button" class="btn sm" data-edit-idx="${i}">Edit</button>
+        ${canDelete ? `<button type="button" class="btn sm danger" data-del-idx="${i}">Delete</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+
+  list.querySelectorAll("[data-edit-idx]").forEach(btn => btn.addEventListener("click", () => { const r = filtered[Number(btn.dataset.editIdx)]; if(r) loadIntoForm(r); }));
+  list.querySelectorAll("[data-del-idx]").forEach(btn => btn.addEventListener("click", () => { const r = filtered[Number(btn.dataset.delIdx)]; if(r && r.id) deleteRow(r.id); }));
+}
+
+/* ================= WIRE EVENTS ================= */
+document.getElementById("openAdminBtn").addEventListener("click", () => {
+  if(isAdminUnlocked()) openAdminPanel(); else openPinModal();
+});
+document.getElementById("lockAdminBtn").addEventListener("click", () => {
+  sessionStorage.removeItem(SS_KEYS.adminUnlocked);
+  document.getElementById("adminOverlay").classList.remove("show");
+  renderRecent();
+});
+document.getElementById("adminClose").addEventListener("click", () => document.getElementById("adminOverlay").classList.remove("show"));
+document.getElementById("adminOverlay").addEventListener("click", e => { if(e.target.id === "adminOverlay") e.currentTarget.classList.remove("show"); });
+
+document.querySelectorAll("#adminTabs button").forEach(btn => btn.addEventListener("click", () => {
+  document.querySelectorAll("#adminTabs button").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".admin-pane").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active"); document.getElementById(btn.dataset.apane).classList.add("active");
+}));
+
+document.getElementById("copyDashUrlBtn").addEventListener("click", async e => {
+  const btn = e.currentTarget;
+  try{ await navigator.clipboard.writeText(getDashUrl()); btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = "Copy Dashboard URL"; }, 1800); }
+  catch(_){ prompt("Copy Dashboard URL:", getDashUrl()); }
+});
+document.getElementById("saveFbBtn").addEventListener("click", async () => {
+  const parsed = parseFirebaseConfigInput(document.getElementById("fbPasteBox").value);
+  if(!parsed){ showAdminToast("Could not find valid apiKey and projectId.", "err"); return; }
+  localStorage.setItem(LS_KEYS.fbConfig, JSON.stringify(parsed));
+  showAdminToast(`Connected to ${parsed.projectId}!`);
+  await initConnection();
+});
+document.getElementById("clearFbBtn").addEventListener("click", async () => {
+  localStorage.removeItem(LS_KEYS.fbConfig);
+  document.getElementById("fbPasteBox").value = "";
+  showAdminToast("Disconnected Firebase. Using Local Mode.", "info");
+  await initConnection();
+});
+
+document.getElementById("addBranchRowBtn").addEventListener("click", () => {
+  const el = document.getElementById("rosterEditor"), div = document.createElement("div");
+  div.className = "roster-row";
+  div.innerHTML = `<input type="text" class="r-branch" placeholder="Branch name"><input type="text" class="r-bm" placeholder="Branch Manager (optional)"><button type="button" class="btn sm danger r-del">&times;</button>`;
+  div.querySelector(".r-del").addEventListener("click", () => div.remove());
+  el.appendChild(div);
+});
+document.getElementById("saveRosterBtn").addEventListener("click", () => {
+  const rows = Array.from(document.querySelectorAll("#rosterEditor .roster-row")), next = [], seen = new Set();
+  rows.forEach(r => {
+    const branch = r.querySelector(".r-branch").value.trim(), bm = r.querySelector(".r-bm").value.trim();
+    if(branch && !seen.has(branch.toLowerCase())){ seen.add(branch.toLowerCase()); next.push({ branch, bm }); }
+  });
+  if(!next.length) return;
+  roster = next; localStorage.setItem(LS_KEYS.roster, JSON.stringify(roster));
+  renderFields(); showAdminToast(`Saved ${roster.length} branches.`);
+});
+document.getElementById("resetRosterBtn").addEventListener("click", () => {
+  localStorage.removeItem(LS_KEYS.roster); roster = loadRoster();
+  renderRosterEditor(); renderFields(); showAdminToast("Roster reset to config.js defaults.", "info");
+});
+
+document.getElementById("savePinBtn").addEventListener("click", () => {
+  const pin = document.getElementById("newAdminPin").value.trim();
+  if(!/^\d{4,8}$/.test(pin)){ showAdminToast("PIN must be 4 to 8 digits.", "err"); return; }
+  localStorage.setItem(LS_KEYS.adminPin, pin);
+  document.getElementById("newAdminPin").value = "";
+  showAdminToast("Admin PIN updated on this device.");
+});
+document.getElementById("resetPinBtn").addEventListener("click", () => {
+  localStorage.removeItem(LS_KEYS.adminPin);
+  showAdminToast("Reset to config.js Admin PIN.", "info");
+});
+
+document.getElementById("exportLocalBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), data: loadLocalData() }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `entry_local_backup_${todayStr()}.json`; a.click(); URL.revokeObjectURL(a.href);
+});
+document.getElementById("clearLocalBtn").addEventListener("click", () => {
+  if(!confirm("Clear all locally stored entries on this device?")) return;
+  localStorage.setItem(LS_KEYS.localData, JSON.stringify(emptyDataset()));
+  if(dataMode !== "firebase"){ teamRows = []; renderRecent(); }
+  showAdminToast("Local entries cleared.", "info");
+});
+
+document.getElementById("f_date").value = todayStr();
+document.getElementById("f_date").addEventListener("change", renderRecent);
+document.querySelectorAll("#teamTabs button").forEach(btn => btn.addEventListener("click", () => {
+  currentTeam = btn.dataset.team;
+  document.querySelectorAll("#teamTabs button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active"); renderFields();
+}));
+document.querySelector('#teamTabs button[data-team="sales"]').classList.add("active");
+
+document.getElementById("entryForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const saveBtn = document.getElementById("saveBtn"), date = document.getElementById("f_date").value;
+  if(!isValidISODate(date)){ showToast("Please select a valid date.", "err"); return; }
+
+  let docId = "", payload = {};
+  if(currentTeam === "financeRetail"){
+    const paymentType = document.getElementById("f_paymentType").value, branchCode = document.getElementById("f_branchCode").value;
+    docId = `${date}_${slugPart(paymentType)}_${slugPart(branchCode)}`;
+    payload = { date, paymentType, branchCode, count: sanitizeInt(document.getElementById("f_count").value) };
+  } else if(currentTeam === "financeTL"){
+    const tl = document.getElementById("f_tl").value.trim();
+    if(!tl){ showToast("Team leader name cannot be blank.", "err"); return; }
+    docId = `${date}_${slugPart(tl)}`;
+    payload = { date, tl, retail: sanitizeInt(document.getElementById("f_retail").value), alloc100: sanitizeInt(document.getElementById("f_alloc100").value), alloc50: sanitizeInt(document.getElementById("f_alloc50").value), vna100: sanitizeInt(document.getElementById("f_vna100").value), vna50: sanitizeInt(document.getElementById("f_vna50").value) };
+  } else {
+    const branch = document.getElementById("f_branch").value, bm = document.getElementById("f_bm").value.trim(), tl = document.getElementById("f_tl").value.trim(), exec = document.getElementById("f_exec").value.trim();
+    if(!bm){ showToast("Please enter a Branch Manager name.", "err"); return; }
+    if(!tl){ showToast("Team Leader name cannot be blank.", "err"); return; }
+    if(!exec){ showToast("Executive name cannot be blank.", "err"); return; }
+    docId = `${date}_${slugPart(branch)}_${slugPart(tl)}_${slugPart(exec)}`;
+    payload = { date, branch, bm, tl, exec };
+    if(currentTeam === "sales"){
+      payload.enquiry = sanitizeInt(document.getElementById("f_enquiry").value);
+      payload.testDrive = sanitizeInt(document.getElementById("f_testDrive").value);
+      payload.bookings = sanitizeInt(document.getElementById("f_bookings").value);
+      payload.retail = sanitizeInt(document.getElementById("f_retail").value);
+    } else if(currentTeam === "crm") payload.calls = sanitizeInt(document.getElementById("f_calls").value);
+    else if(currentTeam === "accessories") payload.accOrders = sanitizeInt(document.getElementById("f_accOrders").value);
+    else if(currentTeam === "warranty") payload.warrantyDone = sanitizeInt(document.getElementById("f_warrantyDone").value);
+  }
+
+  saveBtn.disabled = true;
+  try{
+    if(dataMode === "firebase" && db){
+      await setDoc(doc(db, COLLECTIONS[currentTeam], docId), { ...payload, createdAt: serverTimestamp() }, { merge: true });
+      showToast("Saved! Dashboard updated live.", "ok");
+    } else {
+      const all = loadLocalData(), list = all[currentTeam] || [], idx = list.findIndex(r => r.id === docId);
+      const record = { ...payload, id: docId };
+      if(idx >= 0) list[idx] = record; else list.push(record);
+      all[currentTeam] = list;
+      localStorage.setItem(LS_KEYS.mode, "local"); localStorage.setItem(LS_KEYS.localData, JSON.stringify(all));
+      teamRows = list; updateDatalists(); renderRecent();
+      showToast("Saved locally! Open Dashboard in this browser to view.", "ok");
+    }
+  }catch(err){ showToast("Could not save: " + err.message, "err"); }
+  finally{ saveBtn.disabled = false; }
+});
+
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){
+    document.getElementById("pinOverlay").classList.remove("show");
+    document.getElementById("adminOverlay").classList.remove("show");
+  }
+});
+
+renderFields();
+initConnection();
+</script>
+</body>
+</html>
