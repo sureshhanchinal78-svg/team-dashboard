@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Team Performance Command Center</title>
+<title>Admin Dashboard — Team Performance Command Center</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -158,12 +158,12 @@
   ::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
 
   /* PIN Lock Screen & Keypad */
-  .lock-screen{position:fixed;inset:0;background:rgba(10,14,20,0.96);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:100;padding:18px;}
+  .lock-screen{position:fixed;inset:0;background:radial-gradient(circle at top,#1c2633 0%,#0d1218 70%);display:none;align-items:center;justify-content:center;z-index:100;padding:18px;}
   .lock-screen.show{display:flex;}
-  .pin-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:360px;width:100%;padding:24px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.5);}
-  .pin-icon{width:46px;height:46px;border-radius:12px;background:rgba(255,138,61,0.14);border:1px solid rgba(255,138,61,0.4);color:var(--amber);display:inline-flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px;}
-  .pin-card h2{margin:0 0 4px;font-family:'Rajdhani',sans-serif;font-size:22px;color:var(--text);}
-  .pin-card .pin-sub{font-size:12px;color:var(--muted);margin-bottom:16px;}
+  .pin-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:360px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.6);}
+  .pin-icon{width:48px;height:48px;border-radius:12px;background:rgba(255,138,61,0.14);border:1px solid rgba(255,138,61,0.4);color:var(--amber);display:inline-flex;align-items:center;justify-content:center;font-size:21px;margin-bottom:10px;}
+  .pin-card h2{margin:0 0 4px;font-family:'Rajdhani',sans-serif;font-size:23px;color:var(--text);}
+  .pin-card .pin-sub{font-size:12px;color:var(--muted);margin-bottom:16px;line-height:1.45;}
   .pin-input{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:12px;font-family:'JetBrains Mono',monospace;font-size:22px;letter-spacing:.35em;text-align:center;margin-bottom:12px;}
   .pin-input:focus{outline:none;border-color:var(--amber);}
   .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
@@ -173,6 +173,9 @@
   .pin-err{min-height:18px;font-size:12px;color:var(--rose);margin-bottom:8px;}
   .pin-actions{display:flex;gap:8px;}
   .pin-actions button{flex:1;}
+  .pin-footer-link{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);}
+  .pin-footer-link a{color:var(--amber);text-decoration:none;font-weight:600;}
+  .pin-footer-link a:hover{text-decoration:underline;}
   @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
   .shake{animation:shake .22s ease-in-out;}
 
@@ -198,17 +201,20 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+
+<!-- Dashboard content stays completely hidden until Admin PIN is verified -->
+<div class="wrap hidden" id="dashWrap">
 
   <header class="top">
     <div>
-      <div class="eyebrow">Multi-team ops &middot; Viewer dashboard</div>
+      <div class="eyebrow">Admin Only &middot; Performance Dashboard</div>
       <h1 class="display">Team performance command center</h1>
       <div class="lede">Sales &middot; CRM &middot; Accessories &middot; Finance &middot; Extended Warranty</div>
     </div>
     <div class="top-actions">
-      <button type="button" class="btn sm" id="copyEntryLinkBtn" title="Copy staff data entry URL">&#128279; Copy Entry Link</button>
-      <button type="button" class="btn sm" id="openAdminBtn" title="PIN-protected Admin Panel">&#128274; Admin Panel</button>
+      <button type="button" class="btn sm" id="copyEntryLinkBtn" title="Copy manager daily entry link">&#128279; Copy Manager Entry Link</button>
+      <button type="button" class="btn sm" id="openAdminBtn" title="PIN-protected Admin Panel">&#9881; Admin Panel</button>
+      <button type="button" class="btn sm danger" id="lockDashBtn" title="Lock dashboard screen immediately">&#128274; Lock</button>
     </div>
   </header>
 
@@ -266,8 +272,8 @@
 <div class="lock-screen" id="pinOverlay" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
   <div class="pin-card" id="pinCard">
     <div class="pin-icon">&#128274;</div>
-    <h2 id="pinTitle">Admin PIN Required</h2>
-    <div class="pin-sub" id="pinSub">Enter your PIN to unlock the Admin Panel</div>
+    <h2 id="pinTitle">Admin Dashboard Locked</h2>
+    <div class="pin-sub" id="pinSub">This dashboard is restricted to Admin only. Enter your PIN to view reports.</div>
     <input type="password" inputmode="numeric" maxlength="8" id="pinInput" class="pin-input" placeholder="&bull;&bull;&bull;&bull;" autocomplete="off">
     <div class="pin-err" id="pinErr"></div>
     <div class="keypad" id="pinKeypad">
@@ -287,6 +293,9 @@
     <div class="pin-actions">
       <button type="button" class="btn" id="pinCancelBtn">Cancel</button>
       <button type="button" class="btn primary" id="pinSubmitBtn">Unlock</button>
+    </div>
+    <div class="pin-footer-link" id="pinManagerLinkWrap">
+      Manager updating daily stats? <a href="./entry.html">Go to Daily Entry Form &rarr;</a>
     </div>
   </div>
 </div>
@@ -315,7 +324,7 @@
         <div class="sub">Firebase sync, roster, records manager, links &amp; PIN security</div>
       </div>
       <div class="grp">
-        <button type="button" class="btn sm danger" id="lockAdminBtn">&#128274; Lock</button>
+        <button type="button" class="btn sm danger" id="lockAdminBtn">&#128274; Lock Admin</button>
         <button type="button" class="closebtn" id="adminClose" aria-label="Close">&times;</button>
       </div>
     </div>
@@ -332,7 +341,8 @@
     <!-- Pane 1: Firebase & Links -->
     <div class="admin-pane active" id="ap_firebase">
       <div class="settings-section">
-        <h4>Staff Data Entry Link (Share with Team)</h4>
+        <h4>Manager Data Entry Link (Share with Managers)</h4>
+        <p>Managers use this separate link to submit daily stats. They cannot view this dashboard without the Admin PIN.</p>
         <div class="link-box" id="entryUrlPreview"></div>
         <div class="btn-row">
           <a class="btn sm primary" id="openEntryLink" href="./entry.html" target="_blank" rel="noopener">Open Entry Page &#8599;</a>
@@ -358,7 +368,7 @@
     <div class="admin-pane" id="ap_roster">
       <div class="settings-section">
         <h4>Branch &amp; Branch Manager Roster</h4>
-        <p>Controls branch filters and auto-fills Branch Managers on the entry form on this browser. For permanent updates across all staff devices, update <code>config.js</code>.</p>
+        <p>Controls branch filters on this browser. For permanent updates across all managers' phones, update <code>config.js</code> on GitHub.</p>
         <div id="rosterEditor"></div>
         <div class="btn-row">
           <button type="button" class="btn sm" id="addBranchRowBtn">+ Add Branch</button>
@@ -400,7 +410,7 @@
         <div class="toggle-row">
           <div>
             <b>Require PIN to view Dashboard</b>
-            <div style="font-size:11px;color:var(--muted);">Locks viewing the Dashboard on this browser (also configurable globally in <code>config.js</code>)</div>
+            <div style="font-size:11px;color:var(--muted);">Enabled by default so managers cannot view dashboard numbers</div>
           </div>
           <input type="checkbox" id="toggleDashLock">
         </div>
@@ -513,7 +523,7 @@ function isDashboardLockEnabled(){
   const override = localStorage.getItem(LS_KEYS.dashLock);
   if(override === "true") return true;
   if(override === "false") return false;
-  return Boolean(SEC.lockDashboardView);
+  return SEC.lockDashboardView !== false; // Locked by default
 }
 function loadRoster(){
   try{
@@ -541,7 +551,8 @@ let dataMode = "demo";
 let db = null;
 let unsubListeners = [];
 let trendChartInst = null;
-let pinPurpose = "admin"; // 'admin' | 'dashboard'
+let dataConnected = false;
+let pinPurpose = "dashboard"; // 'dashboard' | 'admin'
 let adminToastTimer = null;
 
 let state = {
@@ -567,21 +578,43 @@ function openPinModal(purpose){
   const title = document.getElementById("pinTitle");
   const sub = document.getElementById("pinSub");
   const cancelBtn = document.getElementById("pinCancelBtn");
+  const mgrLink = document.getElementById("pinManagerLinkWrap");
   const input = document.getElementById("pinInput");
   const err = document.getElementById("pinErr");
   input.value = "";
   err.textContent = "";
   if(purpose === "dashboard"){
-    title.textContent = "Dashboard Locked";
-    sub.textContent = "Enter Dashboard PIN to view performance metrics";
+    title.textContent = "Admin Dashboard Locked";
+    sub.textContent = "This dashboard is restricted to Admin only. Enter your PIN to view reports.";
     cancelBtn.classList.add("hidden");
+    mgrLink.classList.remove("hidden");
   } else {
     title.textContent = "Admin PIN Required";
     sub.textContent = "Enter Admin PIN to manage Firebase, branches & records";
     cancelBtn.classList.remove("hidden");
+    mgrLink.classList.add("hidden");
   }
   overlay.classList.add("show");
   setTimeout(() => input.focus(), 40);
+}
+
+function revealDashboard(){
+  document.getElementById("dashWrap").classList.remove("hidden");
+  if(!dataConnected){
+    dataConnected = true;
+    connectDataSource();
+  } else {
+    renderDashboard();
+  }
+}
+
+function lockDashboardNow(){
+  sessionStorage.removeItem(SS_KEYS.dashUnlocked);
+  sessionStorage.removeItem(SS_KEYS.adminUnlocked);
+  document.getElementById("adminOverlay").classList.remove("show");
+  document.getElementById("modalOverlay").classList.remove("show");
+  document.getElementById("dashWrap").classList.add("hidden");
+  openPinModal("dashboard");
 }
 
 function submitPin(){
@@ -594,6 +627,8 @@ function submitPin(){
     document.getElementById("pinOverlay").classList.remove("show");
     if(pinPurpose === "dashboard"){
       sessionStorage.setItem(SS_KEYS.dashUnlocked, "1");
+      if(entered === getAdminPin()) sessionStorage.setItem(SS_KEYS.adminUnlocked, "1");
+      revealDashboard();
     } else {
       sessionStorage.setItem(SS_KEYS.adminUnlocked, "1");
       openAdminPanel();
@@ -779,7 +814,7 @@ async function connectDataSource(){
   } else {
     dataMode = "demo";
     data = genSample();
-    setStatus("demo", "Demo Data", "Sample data · open Admin Panel (PIN) or edit config.js to connect Firebase");
+    setStatus("demo", "Demo Data", "Sample data · open Admin Panel or edit config.js to connect Firebase");
   }
   initAfterLoad();
 }
@@ -1154,6 +1189,7 @@ function openDayModal(dateStr){
 }
 
 function renderDashboard(){
+  if(document.getElementById("dashWrap").classList.contains("hidden")) return;
   buildTabs();
   document.getElementById("rangeLabel").textContent = fmtRangeLabel();
   renderKPIs();
@@ -1272,7 +1308,7 @@ function parseFirebaseConfigInput(raw){
 
 async function copyText(str, btn, originalLabel){
   try{ await navigator.clipboard.writeText(str); btn.textContent = "Copied!"; setTimeout(() => { btn.textContent = originalLabel; }, 1800); }
-  catch(_){ prompt("Copy this Staff Data Entry Link:", str); }
+  catch(_){ prompt("Copy this Manager Entry Link:", str); }
 }
 
 /* ================= WIRE EVENTS ================= */
@@ -1284,8 +1320,9 @@ document.getElementById("refreshBtn").addEventListener("click", () => initAfterL
 document.getElementById("exportCsvBtn").addEventListener("click", exportCurrentCsv);
 
 const copyEntryBtn = document.getElementById("copyEntryLinkBtn");
-copyEntryBtn.addEventListener("click", () => copyText(getEntryUrl(), copyEntryBtn, "\uD83D\uDD17 Copy Entry Link"));
+copyEntryBtn.addEventListener("click", () => copyText(getEntryUrl(), copyEntryBtn, "\uD83D\uDD17 Copy Manager Entry Link"));
 
+document.getElementById("lockDashBtn").addEventListener("click", lockDashboardNow);
 document.getElementById("openAdminBtn").addEventListener("click", () => {
   if(sessionStorage.getItem(SS_KEYS.adminUnlocked) === "1") openAdminPanel();
   else openPinModal("admin");
@@ -1424,11 +1461,12 @@ document.addEventListener("keydown", e => {
   }
 });
 
-// Boot: check optional Dashboard Viewer PIN lock first
+// Boot: Hard-lock Dashboard behind Admin PIN before showing or fetching anything
 if(isDashboardLockEnabled() && sessionStorage.getItem(SS_KEYS.dashUnlocked) !== "1"){
   openPinModal("dashboard");
+} else {
+  revealDashboard();
 }
-connectDataSource();
 </script>
 </body>
 </html>

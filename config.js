@@ -1,7 +1,10 @@
 /* =========================================================================
-   SHARED CONFIGURATION FOR BOTH LINKS (index.html & entry.html)
-   Edit this ONE file and upload to GitHub — both the Dashboard link and
-   the Staff Data Entry link automatically load these settings.
+   SHARED CONFIGURATION FOR BOTH LINKS:
+   - Admin Dashboard (PIN Locked):  index.html
+   - Manager Data Entry Form:       entry.html
+
+   Edit this ONE file and upload it with index.html and entry.html to your
+   GitHub repository root (sureshhanchinal78-svg/team-dashboard).
 ========================================================================= */
 window.APP_CONFIG = {
   // STEP 1: Paste your Firebase Web App config here (from Firebase Console)
@@ -14,11 +17,11 @@ window.APP_CONFIG = {
     appId: "1:476565418914:web:239161ff19224f3fe078fb",
   },
 
-  // STEP 2: PIN Lock settings (change "1234" to your own 4-8 digit PIN)
+  // STEP 2: Admin PIN Lock (CHANGE "1234" to your own 4-8 digit secret PIN)
   security: {
-    adminPin: "1234",          // Unlocks Admin Panel on BOTH index.html & entry.html
-    lockDashboardView: false,  // Set to true to also require a PIN before viewing Dashboard
-    dashboardPin: "1234",      // PIN to open Dashboard when lockDashboardView is true
+    adminPin: "1234",         // PIN required to view Dashboard AND unlock Admin Panel
+    lockDashboardView: true,  // TRUE = Managers cannot see Dashboard without PIN
+    dashboardPin: "1234",     // Keep same as adminPin or set a separate Viewer PIN
   },
 
   // STEP 3: Branch & Branch Manager roster (leave bm: "" if typed manually)
